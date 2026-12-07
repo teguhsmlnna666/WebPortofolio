@@ -20,6 +20,7 @@ import { FaGithub } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import CardFanCarousel from "../components/ui/card-fan-carousel";
 import Footer from "../components/ui/Footer";
+import VinylProfileCard from "../components/ui/VinylProfileCard";
 import Toast from "../components/ui/Toast";
 import { gallery } from "../data/gallery";
 
@@ -286,52 +287,18 @@ export default function Home() {
             </div>
           </motion.div>
 
-          {/* Hero image */}
+          {/* Hero image: vinyl profile card */}
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.15 }}
-            className="relative mx-auto w-full max-w-lg"
+            className="flex w-full justify-center lg:justify-end"
           >
-            <div className="absolute -inset-5 rounded-[2.5rem] border border-border/50" />
-
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-border bg-card shadow-2xl">
-              <img src="/images/profil.jpg" alt="Teguh Esa Maulanna" className="h-full w-full object-cover" />
-
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-
-              {/* <div className="absolute bottom-6 left-6 right-6 text-white">
-                <p className="text-xs uppercase tracking-[0.25em] text-white/65">Portfolio / 2026</p>
-
-                <h2 className="mt-2 text-2xl font-bold">Teguh Esa Maulanna</h2>
-              </div> */}
-            </div>
-
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{
-                duration: 4,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="absolute -left-4 top-12 rounded-2xl border border-border bg-background/90 px-5 py-4 shadow-xl backdrop-blur-xl sm:-left-12"
-            >
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Currently</p>
-              <p className="mt-1 text-sm font-semibold">Learning & Building</p>
-            </motion.div>
-
-            <motion.div
-              animate={{ y: [0, 8, 0] }}
-              transition={{
-                duration: 4.5,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="absolute -right-4 bottom-16 rounded-2xl border border-border bg-background/90 px-5 py-4 shadow-xl backdrop-blur-xl sm:-right-12"
-            >
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Focus</p>
-              <p className="mt-1 text-sm font-semibold">Web · Mobile · Data</p>
-            </motion.div>
+            <VinylProfileCard
+              coverImage="/images/profil.jpg"
+              title="Teguh Esa Maulanna"
+              meta={["Informatics", "Learning & Building", "2024"]}
+            />
           </motion.div>
         </div>
       </section>
