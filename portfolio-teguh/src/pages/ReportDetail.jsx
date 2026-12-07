@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Link, useParams } from "react-router-dom";
+import { usePageTitle } from "../lib/page-title";
 import { ArrowLeft, ArrowUpRight, CalendarDays, FolderOpen } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -11,6 +12,8 @@ export default function ReportDetail() {
   const { slug } = useParams();
 
   const [apiReport, setApiReport] = useState(null);
+
+  usePageTitle(apiReport?.title);
 
   const [loading, setLoading] = useState(true);
 

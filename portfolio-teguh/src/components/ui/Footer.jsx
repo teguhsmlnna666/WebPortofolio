@@ -1,8 +1,9 @@
 import { motion } from "motion/react";
 import { FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa";
+import BrandLogo from "./BrandLogo";
 
 const FooterLogo = ({ className = "" }) => {
-  return <div className={`text-2xl font-bold tracking-tight ${className}`}>Teguh.</div>;
+  return <BrandLogo className={className} markClassName="h-8 w-8" textClassName="text-2xl" />;
 };
 
 export default function Footer1() {

@@ -27,3 +27,13 @@ portfolio-backend/bootstrap/cache/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Hasil build lokal deploy/ci-build.sh
+/build/
+
+# Dokumen pribadi (surat, KTM, dll.) tidak perlu ada di repo publik
+/*.pdf
+
+# Konfigurasi asisten AI lokal
+.claude/
+CLAUDE.md

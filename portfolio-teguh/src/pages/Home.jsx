@@ -19,8 +19,22 @@ import Toast from "../components/ui/Toast";
 import VinylProfileCard from "../components/ui/VinylProfileCard";
 import { VariableFontCursorProximity } from "../components/ui/variable-font-cursor-proximity";
 import { gallery } from "../data/gallery";
+import { setPageTitle } from "../lib/page-title";
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Judul tab mengikuti section yang sedang dibaca ("teguhsmlnna - About", dst.).
+// Capabilities & Learning Journey termasuk bagian About.
+const SECTION_TITLES = [
+  ["home", "Home"],
+  ["about", "About"],
+  ["skills", "About"],
+  ["learning", "About"],
+  ["portfolio", "Projects"],
+  ["reports", "Reports"],
+  ["gallery", "Gallery"],
+  ["contact", "Contact"],
+];
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
@@ -289,6 +303,40 @@ export default function Home() {
       setContactSending(false);
     }
   };
+
+  useEffect(() => {
+    let current = "";
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      // Section aktif = section terakhir yang bagian atasnya sudah lewat ~1/3 layar.
+      const line = window.scrollY + window.innerHeight / 3;
+      let title = SECTION_TITLES[0][1];
+
+      for (const [id, label] of SECTION_TITLES) {
+        const element = document.getElementById(id);
+        if (element && element.offsetTop <= line) title = label;
+      }
+
+      if (title !== current) {
+        current = title;
+        setPageTitle(title);
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     const fetchProjects = async () => {

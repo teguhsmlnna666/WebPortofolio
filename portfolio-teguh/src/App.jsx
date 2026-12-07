@@ -1,10 +1,12 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { lazy, Suspense, useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, matchPath, useLocation } from "react-router-dom";
 
 import Navbar from "./components/layout/Navbar";
 import ScrollToTop from "./components/layout/ScrollToTop";
 import SmoothScroll from "./components/layout/SmoothScroll";
 import ThemeToggle from "./components/layout/ThemeToggle";
+
+import { setPageTitle } from "./lib/page-title";
 
 import Home from "./pages/Home";
 import ProtectedRoute from "./pages/admin/ProtectedRoute";
@@ -35,8 +37,40 @@ function PageFallback() {
   );
 }
 
+/*
+ * Judul tab per halaman ("teguhsmlnna - ..."). Halaman detail dan section
+ * Home memperbarui judulnya sendiri setelah ini (lihat lib/page-title.js).
+ */
+const ROUTE_TITLES = [
+  ["/", "Home"],
+  ["/projects", "Projects"],
+  ["/projects/:slug", "Project"],
+  ["/reports", "Reports"],
+  ["/reports/:slug", "Report"],
+  ["/gallery", "Gallery"],
+  ["/admin/login", "Admin Login"],
+  ["/admin", "Admin Dashboard"],
+  ["/admin/reports", "Admin Reports"],
+  ["/admin/reports/new", "Admin New Report"],
+  ["/admin/reports/:id/edit", "Admin Edit Report"],
+  ["/admin/projects", "Admin Projects"],
+  ["/admin/projects/create", "Admin New Project"],
+  ["/admin/projects/:id/edit", "Admin Edit Project"],
+];
+
+function getRouteTitle(pathname) {
+  const match = ROUTE_TITLES.find(([pattern]) => matchPath(pattern, pathname));
+  return match ? match[1] : "";
+}
+
 function AppLayout() {
   const location = useLocation();
+
+  // useLayoutEffect berjalan sebelum useEffect milik halaman, jadi judul
+  // yang lebih spesifik dari halaman (mis. judul laporan) tidak tertimpa.
+  useLayoutEffect(() => {
+    setPageTitle(getRouteTitle(location.pathname));
+  }, [location.pathname]);
 
   const isReportsPage = location.pathname === "/reports";
 

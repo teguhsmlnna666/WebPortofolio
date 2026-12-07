@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Menu, X, Sun, Moon, ArrowUpRight } from "lucide-react";
+import { Menu, X, Sun, Moon } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { TubelightLamp } from "../ui/tubelight-navbar";
+import BrandLogo from "../ui/BrandLogo";
 import { NAVBAR_OFFSET, scrollToY } from "../../lib/smooth-scroll";
 
 export default function Navbar() {
@@ -183,12 +184,7 @@ export default function Navbar() {
               LOGO
           ================================================== */}
           <button onClick={() => navigate("/admin")} className="group flex items-center gap-2">
-            <span className="text-lg font-bold tracking-tight">Teguh.</span>
-
-            <ArrowUpRight
-              size={15}
-              className="text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
+            <BrandLogo markClassName="h-6 w-6" textClassName="text-lg" />
           </button>
 
           {/* =================================================
