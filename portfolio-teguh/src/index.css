@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Layar pendek (laptop 720–768px, HP kecil): dipakai untuk merapatkan section fit-to-screen. */
+@custom-variant short (@media (max-height: 820px));
 
 /* ================================
    LIGHT MODE
@@ -242,4 +244,33 @@ body {
 
 section[id] {
   scroll-margin-top: 5rem;
+}
+
+/* ================================
+   HERO (hero-handoff): token khusus section Hero di Home
+   ================================ */
+:root {
+  --hero-bg: #f5f6f8;
+  --hero-ink: #111318;
+  --hero-muted: #5b6270; /* 5.9:1 di atas --hero-bg */
+  --hero-line: #dde1e7;
+  --hero-accent: #6ab0f5;
+}
+
+.dark {
+  --hero-bg: #131314;
+  --hero-ink: #f1f3f6;
+  --hero-muted: #a3aab5; /* ~7.9:1 di atas --hero-bg gelap */
+  --hero-line: #2d2f31;
+  --hero-accent: #6ab0f5;
+}
+
+@theme inline {
+  --color-hero-bg: var(--hero-bg);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-hero-accent: var(--hero-accent);
+  --font-hero-sans: 'Inter Tight', system-ui, sans-serif;
+  --font-hero-mono: 'JetBrains Mono', ui-monospace, monospace;
 }

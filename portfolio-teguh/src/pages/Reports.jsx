@@ -36,7 +36,7 @@ export default function Reports() {
       try {
         setLoadingApiReports(true);
 
-        const response = await fetch(`${API_URL}/reports`, {
+        const response = await fetch(`${API_URL}/reports?summary=1`, {
           headers: {
             Accept: "application/json",
           },

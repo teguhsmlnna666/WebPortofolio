@@ -13,10 +13,16 @@ class ReportController extends Controller
 {
     /**
      * Menampilkan semua laporan.
+     * Tambahkan ?summary=1 untuk daftar tanpa blok (jauh lebih kecil).
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $reports = Report::with('blocks')
+        // ?summary=1 -> daftar ringan tanpa isi blok (dipakai Home & halaman Reports).
+        $query = $request->boolean('summary')
+            ? Report::query()
+            : Report::with('blocks');
+
+        $reports = $query
             ->orderByDesc('created_at')
             ->get();
 

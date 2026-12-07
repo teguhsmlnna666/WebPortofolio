@@ -1,24 +1,39 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
 import Navbar from "./components/layout/Navbar";
 import ScrollToTop from "./components/layout/ScrollToTop";
+import SmoothScroll from "./components/layout/SmoothScroll";
 import ThemeToggle from "./components/layout/ThemeToggle";
 
 import Home from "./pages/Home";
-import Projects from "./pages/Projects";
-import ProjectDetail from "./pages/ProjectDetail";
-import Reports from "./pages/Reports";
-import ReportDetail from "./pages/ReportDetail";
-import Gallery from "./pages/Gallery";
-
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminReports from "./pages/admin/AdminReports";
 import ProtectedRoute from "./pages/admin/ProtectedRoute";
-import AdminReportCreate from "./pages/admin/AdminReportCreate";
-import AdminReportEdit from "./pages/admin/AdminReportEdit";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminProjects from "./pages/admin/AdminProjects";
-import AdminProjectForm from "./pages/admin/AdminProjectForm";
+
+/*
+ * Halaman selain Home dimuat terpisah (code splitting) supaya
+ * pemuatan awal hanya mengunduh kode yang benar-benar dipakai.
+ */
+const Projects = lazy(() => import("./pages/Projects"));
+const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
+const Reports = lazy(() => import("./pages/Reports"));
+const ReportDetail = lazy(() => import("./pages/ReportDetail"));
+const Gallery = lazy(() => import("./pages/Gallery"));
+
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
+const AdminReportCreate = lazy(() => import("./pages/admin/AdminReportCreate"));
+const AdminReportEdit = lazy(() => import("./pages/admin/AdminReportEdit"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminProjects = lazy(() => import("./pages/admin/AdminProjects"));
+const AdminProjectForm = lazy(() => import("./pages/admin/AdminProjectForm"));
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-[100svh] items-center justify-center" role="status" aria-label="Memuat halaman">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-secondary/30 border-t-secondary dark:border-primary/30 dark:border-t-primary" />
+    </div>
+  );
+}
 
 function AppLayout() {
   const location = useLocation();
@@ -46,6 +61,9 @@ function AppLayout() {
     <>
       <ScrollToTop />
 
+      {/* Lenis + garis progres scroll, hanya di halaman publik */}
+      {!isAdminPage && <SmoothScroll />}
+
       {/* Navbar hanya tampil di halaman public tertentu */}
       {!hideNavbar && <Navbar />}
 
@@ -53,6 +71,7 @@ function AppLayout() {
           yang memang tidak menggunakan Navbar */}
       {hideNavbar && !isAdminPage && <ThemeToggle />}
 
+      <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* ==============================
             PUBLIC PAGES
@@ -86,6 +105,7 @@ function AppLayout() {
           <Route path="/admin/projects/:id/edit" element={<AdminProjectForm />} />
         </Route>
       </Routes>
+      </Suspense>
     </>
   );
 }

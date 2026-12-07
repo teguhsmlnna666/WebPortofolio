@@ -9,7 +9,7 @@ import { motion, useReducedMotion } from "motion/react";
  *
  * - Desktop: hover → piringan hitam keluar ke kanan dan berputar.
  * - HP / layar sentuh: tap untuk membuka/menutup.
- * - Ukuran mengikuti --vinyl-size (clamp), jadi pas di kolom hero dari 390px sampai 1440px.
+ * - Ukuran mengikuti --vinyl-size (prop `size`, nilai CSS), jadi pas di kolom hero dari 360px sampai 1440px.
  */
 
 // Jarak cincin alur piringan, dalam persen dari diameter (supaya ikut skala).
@@ -20,6 +20,8 @@ export default function VinylProfileCard({
   labelImage,
   title = "Teguh Esa Maulanna",
   meta = ["Informatics", "Universitas Andalas", "2024"],
+  size = "clamp(13rem,26vw,21rem)",
+  showCaption = true,
   className = "",
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,8 +32,8 @@ export default function VinylProfileCard({
 
   return (
     <div
-      className={`group relative select-none [--vinyl-size:clamp(13rem,26vw,21rem)] ${className}`}
-      style={{ width: "calc(var(--vinyl-size) * 1.45)" }}
+      className={`group relative select-none ${className}`}
+      style={{ "--vinyl-size": size, width: "calc(var(--vinyl-size) * 1.45)" }}
       // Mouse: buka saat hover. Sentuhan/pena: buka-tutup saat diketuk.
       onPointerEnter={(e) => e.pointerType === "mouse" && setIsOpen(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setIsOpen(false)}
@@ -64,7 +66,7 @@ export default function VinylProfileCard({
 
           {/* Label tengah */}
           <div className="absolute left-1/2 top-1/2 flex h-1/3 w-1/3 -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-white">
-            <img src={label} alt="" className="absolute inset-0 h-full w-full scale-[1.05] object-cover" />
+            <img src={label} alt="" decoding="async" className="absolute inset-0 h-full w-full scale-[1.05] object-cover" />
             <div className="z-10 h-[10%] w-[10%] rounded-full bg-[#0f0f0f] ring-1 ring-black/50" />
             <div className="absolute inset-0 rounded-full ring-2 ring-black/20" />
           </div>
@@ -88,19 +90,24 @@ export default function VinylProfileCard({
           <img
             src={coverImage}
             alt={title}
+            fetchPriority="high"
             className="absolute inset-0 h-full w-full scale-[1.05] object-cover"
           />
         </motion.div>
       </div>
 
       {/* Keterangan, gaya "judul album" */}
-      <div className="relative z-10 mt-6" style={{ width: "var(--vinyl-size)" }}>
-        <h3 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h3>
-        <p className="mt-1 text-sm font-medium text-muted-foreground sm:text-base">
-          {meta.join(" • ")}
-        </p>
-        <p className="mt-3 text-xs text-muted-foreground/80 sm:hidden">Ketuk foto untuk memutar ▸</p>
-      </div>
+      {showCaption ? (
+        <div className="relative z-10 mt-3 sm:mt-6" style={{ width: "calc(var(--vinyl-size) * 1.45)" }}>
+          <h3 className="text-base font-bold tracking-tight text-foreground sm:text-2xl">{title}</h3>
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground sm:mt-1 sm:text-base">
+            {meta.join(" • ")}
+          </p>
+          <p className="mt-1 text-[11px] text-muted-foreground/80 sm:hidden">Ketuk foto untuk memutar ▸</p>
+        </div>
+      ) : (
+        <p className="relative z-10 mt-3 text-[11px] text-muted-foreground/80 sm:hidden">Ketuk foto untuk memutar ▸</p>
+      )}
     </div>
   );
 }

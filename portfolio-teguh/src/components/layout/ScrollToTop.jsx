@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { scrollToY } from "../../lib/smooth-scroll";
 
 export default function ScrollToTop() {
   const { pathname } = useLocation();
@@ -10,11 +11,7 @@ export default function ScrollToTop() {
       return;
     }
 
-    window.scrollTo({
-      top: 0,
-      left: 0,
-      behavior: "instant",
-    });
+    scrollToY(0, { immediate: true });
   }, [pathname]);
 
   return null;

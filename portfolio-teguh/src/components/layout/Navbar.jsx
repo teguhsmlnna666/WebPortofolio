@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Menu, X, Sun, Moon, ArrowUpRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { TubelightLamp } from "../ui/tubelight-navbar";
+import { NAVBAR_OFFSET, scrollToY } from "../../lib/smooth-scroll";
 
 export default function Navbar() {
   const location = useLocation();
@@ -109,12 +111,7 @@ export default function Navbar() {
 
     window.history.replaceState(null, "", `/#${section}`);
 
-    const navbarOffset = 80;
-
-    window.scrollTo({
-      top: element.offsetTop - navbarOffset,
-      behavior: "smooth",
-    });
+    scrollToY(element.offsetTop - NAVBAR_OFFSET);
   };
 
   // =====================================================
@@ -131,10 +128,7 @@ export default function Navbar() {
 
     window.history.replaceState(null, "", "/");
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    scrollToY(0);
   };
 
   // =====================================================
@@ -166,12 +160,7 @@ export default function Navbar() {
 
     // Beri sedikit delay supaya DOM benar-benar siap
     requestAnimationFrame(() => {
-      const navbarOffset = 80;
-
-      window.scrollTo({
-        top: element.offsetTop - navbarOffset,
-        behavior: "instant",
-      });
+      scrollToY(element.offsetTop - NAVBAR_OFFSET, { immediate: true });
 
       setActiveSection(section);
     });
@@ -219,7 +208,7 @@ export default function Navbar() {
             >
               Home
               {location.pathname === "/" && activeSection === "home" && (
-                <span className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-primary" />
+                <TubelightLamp layoutId="navbar-lamp" />
               )}
             </button>
 
@@ -228,7 +217,7 @@ export default function Navbar() {
                 {section.charAt(0).toUpperCase() + section.slice(1)}
 
                 {location.pathname === "/" && activeSection === section && (
-                  <span className="absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-primary" />
+                  <TubelightLamp layoutId="navbar-lamp" />
                 )}
               </button>
             ))}
