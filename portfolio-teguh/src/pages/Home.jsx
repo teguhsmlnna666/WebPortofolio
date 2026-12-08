@@ -724,7 +724,7 @@ export default function Home() {
         id="projects"
         className="flex min-h-[calc(100svh-5rem)] items-center border-t border-sidebar-border px-6 pb-8 pt-6 short:pb-6 short:pt-4 lg:px-8 lg:py-14 lg:short:py-8"
       >
-        <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 lg:gap-10">
+        <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 lg:gap-10 lg:short:gap-6">
           {/* Header + filter */}
           <motion.div
             initial={{ opacity: 0, y: 24 }}
@@ -869,7 +869,7 @@ export default function Home() {
                 `Menampilkan ${featuredProjects.length} dari ${filteredProjects.length} proyek`}
             </p>
 
-            <MotionButton to="/projects" label="View all" classes="w-40 lg:hidden" />
+            <MotionButton to="/projects" label="View all" classes="w-[120px] lg:hidden" />
             <MotionButton to="/projects" label="View all projects" classes="hidden lg:inline-block" />
           </div>
         </div>
@@ -936,7 +936,7 @@ export default function Home() {
               </div>
             )}
 
-            <MotionButton to="/reports" label="View all reports" classes="hidden w-fit lg:inline-block lg:w-56" />
+            <MotionButton to="/reports" label="View all reports" classes="hidden lg:inline-block" />
           </motion.div>
 
           {/* Laporan terbaru */}

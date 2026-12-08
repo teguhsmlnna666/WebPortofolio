@@ -9,7 +9,7 @@ import { cn } from "../../lib/utils";
 
 export default function MotionButton({ label, to, href, classes, className, ...rest }) {
   const shared = cn(
-    "group relative inline-block h-auto w-56 shrink-0 cursor-pointer rounded-full border-none bg-background p-1 outline-none",
+    "group relative inline-block h-auto w-44 shrink-0 cursor-pointer rounded-full border-none bg-background p-1 outline-none",
     "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     classes,
     className,
@@ -18,16 +18,16 @@ export default function MotionButton({ label, to, href, classes, className, ...r
   const content = (
     <>
       <span
-        className="m-0 block h-12 w-12 overflow-hidden rounded-full bg-primary duration-500 group-hover:w-full group-focus-visible:w-full"
+        className="m-0 block h-9 w-9 overflow-hidden rounded-full bg-primary duration-500 group-hover:w-full group-focus-visible:w-full"
         aria-hidden="true"
       />
       <span
-        className="absolute left-4 top-1/2 -translate-y-1/2 translate-x-0 duration-500 group-hover:translate-x-[0.4rem] group-focus-visible:translate-x-[0.4rem]"
+        className="absolute left-3 top-1/2 -translate-y-1/2 translate-x-0 duration-500 group-hover:translate-x-[0.3rem] group-focus-visible:translate-x-[0.3rem]"
         aria-hidden="true"
       >
-        <ArrowRight className="size-6 text-background" />
+        <ArrowRight className="size-[18px] text-background" />
       </span>
-      <span className="absolute left-1/2 top-1/2 ml-4 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center text-lg font-medium tracking-tight text-foreground duration-500 group-hover:text-background group-focus-visible:text-background">
+      <span className="absolute left-1/2 top-1/2 ml-4 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center text-sm font-semibold tracking-tight text-foreground duration-500 group-hover:text-background group-focus-visible:text-background">
         {label}
       </span>
     </>
