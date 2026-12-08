@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { Link, useParams } from "react-router-dom";
 import { usePageTitle } from "../lib/page-title";
 import { ArrowLeft, ArrowUpRight, CalendarDays, FolderOpen } from "lucide-react";

@@ -284,7 +284,11 @@ export default function Projects() {
 
       <section className="px-6 pb-24 pt-2 lg:px-8">
         <div className="mx-auto max-w-7xl">
-          {filteredProjects.length > 0 ? (
+          {loading ? (
+            <div className="flex min-h-[320px] items-center justify-center" aria-label="Memuat project">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-foreground" />
+            </div>
+          ) : filteredProjects.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredProjects.map((project, index) => (
                 <motion.div

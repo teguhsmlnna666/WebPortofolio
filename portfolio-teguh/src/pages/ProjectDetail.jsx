@@ -1,16 +1,48 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { usePageTitle } from "../lib/page-title";
 import {
   ArrowLeft,
   ExternalLink,
   FolderOpen,
 } from "lucide-react";
 
+const API_URL = import.meta.env.VITE_API_URL;
+const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
+
 export default function ProjectDetail() {
   const { slug } = useParams();
+  // { slug, project } — project null = tidak ditemukan; undefined = masih memuat
+  const [result, setResult] = useState({ slug: null, project: undefined });
+  const project = result.slug === slug ? result.project : undefined;
 
-  const project = projects.find(
-    (item) => item.slug === slug
-  );
+  usePageTitle(project?.title);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch(`${API_URL}/projects/${slug}`, { headers: { Accept: "application/json" } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => {
+        if (!cancelled) setResult({ slug, project: json?.success ? json.data : null });
+      })
+      .catch((error) => {
+        console.error("Gagal mengambil project:", error);
+        if (!cancelled) setResult({ slug, project: null });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (project === undefined) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background text-foreground">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-foreground" aria-label="Memuat" />
+      </main>
+    );
+  }
 
   if (!project) {
     return (
@@ -73,13 +105,15 @@ export default function ProjectDetail() {
             COVER IMAGE
         ====================================================== */}
 
-        <div className="mt-10 overflow-hidden rounded-3xl border border-border bg-card">
-          <img
-            src={project.image}
-            alt={project.title}
-            className="aspect-video w-full object-cover"
-          />
-        </div>
+        {project.cover_image && (
+          <div className="mt-10 overflow-hidden rounded-3xl border border-border bg-card">
+            <img
+              src={`${STORAGE_URL}/${project.cover_image}`}
+              alt={project.title}
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+        )}
 
         {/* =====================================================
             PROJECT INFORMATION
@@ -95,7 +129,7 @@ export default function ProjectDetail() {
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              {project.tech?.map((tech) => (
+              {project.tech_stack?.map((tech) => (
                 <span
                   key={tech}
                   className="rounded-full border border-border bg-background px-3 py-1.5 text-sm text-muted-foreground"
@@ -137,10 +171,22 @@ export default function ProjectDetail() {
             PROJECT LINK
         ====================================================== */}
 
-        {project.github && project.github !== "#" && (
-          <section className="mt-10">
+        {(project.github_url || project.demo_url) && (
+          <section className="mt-10 flex flex-wrap gap-3">
+            {project.demo_url && (
+              <a
+                href={project.demo_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-3 text-sm font-medium transition-transform hover:-translate-y-0.5"
+              >
+                <ExternalLink size={16} />
+                Lihat demo
+              </a>
+            )}
+            {project.github_url && (
             <a
-              href={project.github}
+              href={project.github_url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
@@ -148,6 +194,7 @@ export default function ProjectDetail() {
               <ExternalLink size={16} />
               Lihat di GitHub
             </a>
+            )}
           </section>
         )}
 

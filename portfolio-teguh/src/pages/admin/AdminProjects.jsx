@@ -1,11 +1,47 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, LogOut, Moon, Sun, Plus, Pencil, Trash2 } from "lucide-react";
+import { ImageIcon, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import AdminLayout from "../../components/admin/AdminLayout";
+import {
+  CategoryChip,
+  ErrorNote,
+  FilterTabs,
+  PageHeader,
+  Spinner,
+  StatusBadge,
+  btnPrimary,
+  card,
+  iconBtnDanger,
+} from "../../components/admin/ui";
+import { PROJECT_CATEGORIES } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
+const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
+
+function Cover({ project }) {
+  const [failed, setFailed] = useState(false);
+
+  if (project.cover_image && !failed) {
+    return (
+      <img
+        src={`${STORAGE_URL}/${project.cover_image}`}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <span className="flex h-full w-full items-center justify-center text-border dark:text-muted-foreground">
+      <ImageIcon size={34} strokeWidth={1.5} />
+    </span>
+  );
+}
 
 export default function AdminProjects() {
   const navigate = useNavigate();
@@ -13,51 +49,15 @@ export default function AdminProjects() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [toast, setToast] = useState(null);
-
-  const [confirmDelete, setConfirmDelete] = useState({
-    open: false,
-    id: null,
-  });
-
-  const [isDark, setIsDark] = useState(() => {
-    return document.documentElement.classList.contains("dark");
-  });
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [category, setCategory] = useState("all");
+  const [view, setView] = useState("grid");
 
   const token = localStorage.getItem("admin_token");
 
-  /*
-   * ============================================
-   * TOAST
-   * ============================================
-   */
-
-  const showToast = (message, type = "success") => {
-    setToast({
-      message,
-      type,
-    });
-  };
-
-  const closeToast = () => {
-    setToast(null);
-  };
-
-  /*
-   * ============================================
-   * CEK LOGIN
-   * ============================================
-   */
-
-  useEffect(() => {
-    if (!token) {
-      navigate("/admin/login");
-      return;
-    }
-
-    fetchProjects();
-  }, []);
+  const showToast = (message, type = "success") => setToast({ message, type });
+  const closeToast = () => setToast(null);
 
   /*
    * ============================================
@@ -65,7 +65,7 @@ export default function AdminProjects() {
    * ============================================
    */
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -89,7 +89,18 @@ export default function AdminProjects() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
+
+  // Cek login & ambil data
+  useEffect(() => {
+    if (!token) {
+      navigate("/admin/login");
+      return;
+    }
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- memuat data dari API saat halaman dibuka
+    fetchProjects();
+  }, [token, navigate, fetchProjects]);
 
   /*
    * ============================================
@@ -97,22 +108,14 @@ export default function AdminProjects() {
    * ============================================
    */
 
-  const handleDelete = (id) => {
-    setConfirmDelete({
-      open: true,
-      id,
-    });
-  };
+  const handleDelete = (id) => setConfirmDelete({ open: true, id });
 
   const confirmDeleteProject = async () => {
     const id = confirmDelete.id;
 
     if (!id) return;
 
-    setConfirmDelete({
-      open: false,
-      id: null,
-    });
+    setConfirmDelete({ open: false, id: null });
 
     try {
       const response = await fetch(`${API_URL}/projects/${id}`, {
@@ -137,50 +140,66 @@ export default function AdminProjects() {
     }
   };
 
-  /*
-   * ============================================
-   * LOGOUT
-   * ============================================
-   */
+  // Tab: Semua + kategori yang dipakai
+  const tabs = useMemo(() => {
+    const used = [...new Set([...PROJECT_CATEGORIES, ...projects.map((project) => project.category).filter(Boolean)])];
+    return [
+      { value: "all", label: "Semua", count: projects.length },
+      ...used
+        .map((name) => ({ value: name, label: name, count: projects.filter((project) => project.category === name).length }))
+        .filter((tab) => tab.count > 0),
+    ];
+  }, [projects]);
 
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_URL}/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-        },
-      });
-    } catch (error) {
-      console.error(error);
-    }
+  const visible = projects.filter((project) => category === "all" || project.category === category);
+  const published = projects.filter((project) => project.status === "published").length;
 
-    localStorage.removeItem("admin_token");
-    localStorage.removeItem("admin_user");
+  const viewToggle = (
+    <div className={`flex gap-1 rounded-full p-1 ${card}`} role="group" aria-label="Tampilan">
+      {[
+        ["grid", LayoutGrid, "Tampilan grid"],
+        ["list", List, "Tampilan daftar"],
+      ].map(([key, Icon, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-label={label}
+          aria-pressed={view === key}
+          onClick={() => setView(key)}
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
+            view === key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-sidebar-accent"
+          }`}
+        >
+          <Icon size={16} />
+        </button>
+      ))}
+    </div>
+  );
 
-    navigate("/");
-  };
-
-  /*
-   * ============================================
-   * DARK / LIGHT MODE
-   * ============================================
-   */
-
-  const toggleTheme = () => {
-    const html = document.documentElement;
-    const nextTheme = !isDark;
-
-    html.classList.toggle("dark", nextTheme);
-
-    localStorage.setItem("theme", nextTheme ? "dark" : "light");
-
-    setIsDark(nextTheme);
-  };
+  const actions = (project, wide = false) => (
+    <div className="flex gap-2">
+      <Link
+        to={`/admin/projects/${project.id}/edit`}
+        className={`inline-flex h-[38px] items-center justify-center gap-2 rounded-full border border-border/35 px-4 text-[13px] font-semibold transition hover:border-sidebar-primary/60 hover:text-sidebar-primary ${
+          wide ? "flex-1" : ""
+        }`}
+      >
+        <Pencil size={14} />
+        Edit
+      </Link>
+      <button
+        type="button"
+        aria-label={`Hapus ${project.title}`}
+        onClick={() => handleDelete(project.id)}
+        className={`${iconBtnDanger} h-[38px] w-[38px]`}
+      >
+        <Trash2 size={15} />
+      </button>
+    </div>
+  );
 
   return (
-    <main className="min-h-screen bg-background px-6 pb-24 pt-8 text-foreground md:px-10 lg:px-16">
+    <AdminLayout active="projects" breadcrumb="Projects">
       <Toast message={toast?.message} type={toast?.type} onClose={closeToast} />
 
       <ConfirmDialog
@@ -188,288 +207,91 @@ export default function AdminProjects() {
         title="Hapus Project?"
         message="Yakin ingin menghapus project ini? Tindakan ini tidak dapat dibatalkan."
         onConfirm={confirmDeleteProject}
-        onCancel={() =>
-          setConfirmDelete({
-            open: false,
-            id: null,
-          })
+        onCancel={() => setConfirmDelete({ open: false, id: null })}
+      />
+
+      <PageHeader
+        title="Projects"
+        subtitle={
+          loading ? "Memuat project…" : `${projects.length} project · ${published} tampil di bagian Selected Work`
+        }
+        actions={
+          <>
+            {viewToggle}
+            <Link to="/admin/projects/create" className={btnPrimary}>
+              <Plus size={16} />
+              Tambah project
+            </Link>
+          </>
         }
       />
 
-      <div className="mx-auto max-w-7xl">
-        {/* ======================================
-            TOP NAVIGATION
-        ======================================= */}
+      {!loading && projects.length > 0 && (
+        <FilterTabs items={tabs} value={category} onChange={setCategory} label="Filter kategori" />
+      )}
 
-        <div className="flex items-center justify-between">
-          <Link
-            to="/admin"
-            className="
-              group
-              inline-flex
-              items-center
-              gap-2
-              rounded-full
-              border
-              border-border
-              px-4
-              py-2
-              text-sm
-              font-medium
-              text-muted-foreground
-              transition-all
-              duration-300
-              hover:-translate-y-0.5
-              hover:bg-secondary
-              hover:text-foreground
-            "
-          >
-            <ArrowLeft
-              size={16}
-              className="
-                transition-transform
-                duration-300
-                group-hover:-translate-x-0.5
-              "
-            />
-            Back to Dashboard
-          </Link>
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="
-                inline-flex
-                items-center
-                gap-2
-                rounded-full
-                border
-                border-border
-                px-4
-                py-2
-                text-sm
-                font-medium
-                text-foreground
-                transition-all
-                hover:-translate-y-0.5
-                hover:bg-secondary
-              "
-            >
-              <LogOut size={15} />
-              Logout
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="
-                inline-flex
-                items-center
-                gap-2
-                rounded-full
-                border
-                border-border
-                px-4
-                py-2
-                text-sm
-                font-medium
-                text-foreground
-                transition-all
-                hover:-translate-y-0.5
-                hover:bg-secondary
-              "
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-          </div>
-        </div>
-
-        {/* ======================================
-            PAGE HEADER
-        ======================================= */}
-
-        <header className="mt-5">
-          <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Projects</h1>
-        </header>
-
-        {/* ======================================
-            PROJECT HEADER
-        ======================================= */}
-
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Daftar Project</h2>
-
-            <p className="mt-2 text-sm text-muted-foreground">{projects.length} project</p>
-          </div>
+      {loading ? (
+        <Spinner label="Memuat project…" />
+      ) : view === "grid" ? (
+        <section aria-label="Daftar project" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.map((project) => (
+            <article key={project.id} className={`flex flex-col overflow-hidden rounded-[22px] ${card}`}>
+              <div className="relative aspect-video border-b border-border/15 bg-card">
+                <Cover project={project} />
+                <span className="absolute left-3.5 top-3.5">
+                  <CategoryChip tone="surface">{project.category || "–"}</CategoryChip>
+                </span>
+                <span className="absolute right-3.5 top-3.5">
+                  <StatusBadge status={project.status} />
+                </span>
+              </div>
+              <div className="flex flex-1 flex-col gap-3 px-5 pb-5 pt-[18px]">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <h2 className="truncate text-[19px] font-bold tracking-[-0.01em]">{project.title}</h2>
+                  <span className="truncate font-mono text-xs text-muted-foreground">/{project.slug}</span>
+                </div>
+                <div className="mt-auto">{actions(project, true)}</div>
+              </div>
+            </article>
+          ))}
 
           <Link
             to="/admin/projects/create"
-            className="
-    inline-flex
-    items-center
-    gap-2
-    rounded-full
-    border
-    border-border
-    px-4
-    py-2
-    text-sm
-    font-medium
-    text-muted-foreground
-    transition-all
-    duration-300
-    hover:-translate-y-0.5
-    hover:bg-secondary
-    hover:text-foreground
-  "
+            className="flex min-h-[300px] flex-col items-center justify-center gap-2.5 rounded-[22px] border-[1.5px] border-dashed border-border/40 bg-background/50 text-border transition hover:border-sidebar-primary/60 dark:text-muted-foreground"
           >
-            <Plus size={16} />
-            Tambah Project
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card">
+              <Plus size={20} />
+            </span>
+            <span className="text-[15px] font-bold text-foreground">Tambah project baru</span>
+            <span className="text-[13px]">Cover, deskripsi, tech stack, link</span>
           </Link>
-        </div>
-
-        {/* ======================================
-            ERROR
-        ======================================= */}
-
-        {error && (
-          <div className="mt-6 rounded-2xl border border-border bg-card px-5 py-4 text-sm text-foreground">{error}</div>
-        )}
-
-        {/* ======================================
-            LOADING / EMPTY / TABLE
-        ======================================= */}
-
-        {loading ? (
-          <div className="mt-6 rounded-3xl border border-border bg-card p-10 text-center">
-            <p className="text-sm text-muted-foreground">Memuat project...</p>
-          </div>
-        ) : projects.length === 0 ? (
-          <div className="mt-6 rounded-3xl border border-border bg-card p-12 text-center">
-            <p className="text-sm text-muted-foreground">Belum ada project.</p>
-
-            <Link
-              to="/admin/projects/create"
-              className="
-                mt-5
-                inline-flex
-                items-center
-                gap-2
-                rounded-full
-                bg-primary
-                px-5
-                py-3
-                text-sm
-                font-medium
-                text-primary-foreground
-                transition-transform
-                hover:-translate-y-0.5
-              "
+        </section>
+      ) : (
+        <section aria-label="Daftar project" className={`overflow-hidden ${card}`}>
+          {visible.length === 0 && (
+            <p className="px-5 py-10 text-center text-sm text-muted-foreground">Belum ada project.</p>
+          )}
+          {visible.map((project) => (
+            <div
+              key={project.id}
+              className="flex flex-wrap items-center gap-4 border-b border-sidebar-border/70 px-5 py-4 last:border-b-0 sm:flex-nowrap"
             >
-              <Plus size={16} />
-              Tambah Project
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-6 overflow-hidden rounded-3xl border border-border bg-card">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b border-border bg-secondary">
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">No</th>
-
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Project</th>
-
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Kategori</th>
-
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Status</th>
-
-                    <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Aksi</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {projects.map((project, index) => (
-                    <tr key={project.id} className="border-b border-border last:border-b-0">
-                      <td className="px-6 py-5 text-sm text-muted-foreground">{index + 1}</td>
-
-                      <td className="px-6 py-5">
-                        <div>
-                          <p className="font-medium text-foreground">{project.title}</p>
-
-                          <p className="mt-1 text-xs text-muted-foreground">/{project.slug}</p>
-                        </div>
-                      </td>
-
-                      <td className="px-6 py-5 text-sm text-muted-foreground">{project.category || "-"}</td>
-
-                      <td className="px-6 py-5">
-                        <span className="inline-flex rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground">
-                          {project.status}
-                        </span>
-                      </td>
-
-                      <td className="px-6 py-5">
-                        <div className="flex justify-end gap-2">
-                          <Link
-                            to={`/admin/projects/${project.id}/edit`}
-                            className="
-                              inline-flex
-                              items-center
-                              gap-1.5
-                              rounded-full
-                              border
-                              border-border
-                              px-3.5
-                              py-2
-                              text-xs
-                              font-medium
-                              text-foreground
-                              transition-all
-                              hover:-translate-y-0.5
-                              hover:bg-secondary
-                            "
-                          >
-                            <Pencil size={13} />
-                            Edit
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(project.id)}
-                            className="
-                              inline-flex
-                              items-center
-                              gap-1.5
-                              rounded-full
-                              border
-                              border-border
-                              px-3.5
-                              py-2
-                              text-xs
-                              font-medium
-                              text-foreground
-                              transition-all
-                              hover:-translate-y-0.5
-                              hover:bg-secondary
-                            "
-                          >
-                            <Trash2 size={13} />
-                            Hapus
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="h-14 w-24 shrink-0 overflow-hidden rounded-xl bg-card">
+                <Cover project={project} />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="truncate font-semibold">{project.title}</span>
+                <span className="truncate font-mono text-xs text-muted-foreground">/{project.slug}</span>
+              </div>
+              <CategoryChip tone="surface">{project.category || "–"}</CategoryChip>
+              <StatusBadge status={project.status} />
+              {actions(project)}
             </div>
-          </div>
-        )}
-      </div>
-    </main>
+          ))}
+        </section>
+      )}
+    </AdminLayout>
   );
 }

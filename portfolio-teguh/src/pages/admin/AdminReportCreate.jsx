@@ -1,8 +1,12 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, Image as ImageIcon, LogOut, Moon, Sun, Upload, X } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { FileText, Plus } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
+import AdminLayout from "../../components/admin/AdminLayout";
+import { btnOutline, btnPrimary, card, ErrorNote, inputBox, inputPill } from "../../components/admin/ui";
+import { CoverField, EditorTopBar, Field, SectionCard, StatusSegment, titleInput } from "../../components/admin/editor";
+import { REPORT_CATEGORIES } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -30,49 +34,11 @@ export default function AdminReportCreate() {
 
   const [toast, setToast] = useState(null);
 
-  const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem("theme") === "dark";
-  });
-
   const showToast = (message, type = "success") => {
     setToast({ message, type });
   };
 
-  const closeToast = () => {
-    setToast(null);
-  };
-
-  const toggleTheme = () => {
-    const nextTheme = !isDark;
-
-    setIsDark(nextTheme);
-
-    if (nextTheme) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_URL}/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-        },
-      });
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      localStorage.removeItem("admin_token");
-      localStorage.removeItem("admin_user");
-      navigate("/admin/login", { replace: true });
-    }
-  };
+  const closeToast = useCallback(() => setToast(null), []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -208,587 +174,123 @@ export default function AdminReportCreate() {
     }
   };
 
+  const setField = (name, value) => handleChange({ target: { name, value } });
+
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      {/* Toast */}
+    <AdminLayout active="reports" breadcrumb="Tambah laporan">
       <Toast message={toast?.message} type={toast?.type} onClose={closeToast} />
 
-      {/* Top Controls */}
-      <div className="fixed left-6 right-6 top-6 z-50 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => navigate("/admin/reports")}
-          className="
-            group
-            inline-flex
-            items-center
-            gap-2
-            rounded-full
-            border
-            border-border/70
-            bg-background/70
-            px-4
-            py-2.5
-            text-sm
-            font-medium
-            text-muted-foreground
-            shadow-lg
-            backdrop-blur-xl
-            transition-all
-            duration-300
-            hover:-translate-y-0.5
-            hover:bg-secondary
-            hover:text-foreground
-          "
-        >
-          <ArrowLeft size={16} className="transition-transform duration-300 group-hover:-translate-x-1" />
-          <span>Back to Reports</span>
+      <EditorTopBar backTo="/admin/reports" backLabel="Kembali ke Reports" crumb="Reports / Baru" title={form.title || "Laporan baru"}>
+        <Link to="/admin/reports" className={`${btnOutline} h-10 px-4`}>
+          Batal
+        </Link>
+        <button type="submit" form="report-create-form" disabled={loading || uploadingCover} className={`${btnPrimary} h-10`}>
+          <Plus size={16} />
+          {loading ? "Menyimpan..." : "Buat laporan"}
         </button>
+      </EditorTopBar>
 
-        <div className="flex items-center gap-2">
-          {/* Logout */}
-          <button
-            type="button"
-            onClick={handleLogout}
-            aria-label="Logout"
-            title="Logout"
-            className="
-              inline-flex
-              h-10
-              w-10
-              items-center
-              justify-center
-              rounded-full
-              border
-              border-border/70
-              bg-background/70
-              text-muted-foreground
-              shadow-lg
-              backdrop-blur-xl
-              transition-all
-              duration-300
-              hover:-translate-y-0.5
-              hover:bg-secondary
-              hover:text-foreground
-            "
-          >
-            <LogOut size={17} />
-          </button>
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-          {/* Theme */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            title={isDark ? "Light mode" : "Dark mode"}
-            className="
-              inline-flex
-              h-10
-              w-10
-              items-center
-              justify-center
-              rounded-full
-              border
-              border-border/70
-              bg-background/70
-              text-muted-foreground
-              shadow-lg
-              backdrop-blur-xl
-              transition-all
-              duration-300
-              hover:-translate-y-0.5
-              hover:bg-secondary
-              hover:text-foreground
-            "
-          >
-            {isDark ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
+      <form id="report-create-form" onSubmit={handleSubmit} className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        {/* Kolom utama */}
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <SectionCard>
+            <Field label="Judul" htmlFor="report-title">
+              <input
+                id="report-title"
+                type="text"
+                name="title"
+                value={form.title}
+                onChange={handleChange}
+                placeholder="Contoh: Praktikum Deep Learning"
+                required
+                className={titleInput}
+              />
+            </Field>
+            <Field label="Deskripsi singkat" htmlFor="report-description">
+              <textarea
+                id="report-description"
+                name="description"
+                rows={3}
+                value={form.description}
+                onChange={handleChange}
+                placeholder="Ringkasan 1–2 kalimat yang tampil di kartu laporan"
+                className={`${inputBox} resize-y leading-6`}
+              />
+            </Field>
+          </SectionCard>
+
+          <section className={`${card} flex flex-col gap-3 p-5 sm:p-6`} aria-label="Konten laporan">
+            <h2 className="text-[17px] font-bold">Konten</h2>
+            <div className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border/40 bg-card px-6 py-10 text-center">
+              <FileText size={24} className="text-border dark:text-muted-foreground" />
+              <p className="mt-1 text-sm font-semibold">Blok konten ditambahkan setelah laporan dibuat.</p>
+              <p className="text-[13px] text-muted-foreground">Klik “Buat laporan”, lalu kamu langsung diarahkan ke editor.</p>
+            </div>
+          </section>
         </div>
-      </div>
 
-      {/* Header */}
-      <section className="px-6 pb-8 pt-24 lg:px-8">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-sm font-medium uppercase tracking-[0.2em] text-primary">Admin / Reports</p>
+        {/* Kolom samping */}
+        <aside className="flex w-full flex-col gap-4 xl:sticky xl:top-[84px] xl:w-[340px] xl:shrink-0">
+          <StatusSegment value={form.status} onChange={(value) => setField("status", value)} />
 
-          <h1 className="mt-4 text-4xl font-bold tracking-tight md:text-5xl">Tambah laporan</h1>
-
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Buat laporan baru dengan melengkapi informasi laporan.
-          </p>
-        </div>
-      </section>
-
-      {/* Form */}
-      <section className="px-6 pb-24 lg:px-8">
-        <div className="mx-auto max-w-5xl">
-          <div
-            className="
-              rounded-[1.75rem]
-              border
-              border-border
-              bg-card
-              p-6
-              shadow-sm
-              md:p-8
-            "
-          >
-            {error && (
-              <div
-                className="
-                  mb-6
-                  flex
-                  items-start
-                  gap-3
-                  rounded-2xl
-                  border
-                  border-red-500/20
-                  bg-red-500/10
-                  px-4
-                  py-3
-                  text-sm
-                  text-red-600
-                  dark:text-red-400
-                "
-              >
-                <X size={18} className="mt-0.5 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-7">
-              {/* Informasi */}
-              <div>
-                <h2 className="text-xl font-semibold">Informasi Laporan</h2>
-
-                <p className="mt-1 text-sm text-muted-foreground">Masukkan informasi dasar laporan.</p>
-              </div>
-
-              {/* Title */}
-              <div>
-                <label className="mb-2 block text-sm font-medium">Judul Laporan</label>
-
+          <SectionCard title="Detail">
+            <Field label="Slug" htmlFor="report-slug" hint="Kosongkan jika ingin dibuat otomatis.">
+              <input
+                id="report-slug"
+                type="text"
+                name="slug"
+                value={form.slug}
+                onChange={handleChange}
+                placeholder="praktikum-deep-learning"
+                className={`${inputPill} font-mono text-[13px]`}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Kategori" htmlFor="report-category">
                 <input
+                  id="report-category"
                   type="text"
-                  name="title"
-                  value={form.title}
+                  name="category"
+                  list="report-categories"
+                  value={form.category}
                   onChange={handleChange}
-                  placeholder="Contoh: Praktikum Deep Learning"
+                  placeholder="Mobile"
                   required
-                  className="
-                    w-full
-                    rounded-xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    text-foreground
-                    outline-none
-                    transition
-                    placeholder:text-muted-foreground
-                    focus:border-primary
-                    focus:ring-2
-                    focus:ring-primary/10
-                  "
+                  className={inputPill}
                 />
-              </div>
-
-              {/* Slug */}
-              <div>
-                <label className="mb-2 block text-sm font-medium">Slug</label>
-
+              </Field>
+              <Field label="Pekan" htmlFor="report-week">
                 <input
+                  id="report-week"
                   type="text"
-                  name="slug"
-                  value={form.slug}
+                  name="week"
+                  value={form.week}
                   onChange={handleChange}
-                  placeholder="praktikum-deep-learning"
-                  className="
-                    w-full
-                    rounded-xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    text-foreground
-                    outline-none
-                    transition
-                    placeholder:text-muted-foreground
-                    focus:border-primary
-                    focus:ring-2
-                    focus:ring-primary/10
-                  "
+                  placeholder="Pekan 1"
+                  className={inputPill}
                 />
+              </Field>
+            </div>
+            <datalist id="report-categories">
+              {REPORT_CATEGORIES.map((category) => (
+                <option key={category} value={category} />
+              ))}
+            </datalist>
+          </SectionCard>
 
-                <p className="mt-2 text-xs text-muted-foreground">Kosongkan jika ingin dibuat otomatis.</p>
-              </div>
-
-              {/* Category + Week */}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Kategori</label>
-
-                  <input
-                    type="text"
-                    name="category"
-                    value={form.category}
-                    onChange={handleChange}
-                    placeholder="Deep Learning"
-                    required
-                    className="
-                      w-full
-                      rounded-xl
-                      border
-                      border-border
-                      bg-background
-                      px-4
-                      py-3
-                      text-sm
-                      text-foreground
-                      outline-none
-                      transition
-                      placeholder:text-muted-foreground
-                      focus:border-primary
-                      focus:ring-2
-                      focus:ring-primary/10
-                    "
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium">Week / Pekan</label>
-
-                  <input
-                    type="text"
-                    name="week"
-                    value={form.week}
-                    onChange={handleChange}
-                    placeholder="Pekan 1"
-                    className="
-                      w-full
-                      rounded-xl
-                      border
-                      border-border
-                      bg-background
-                      px-4
-                      py-3
-                      text-sm
-                      text-foreground
-                      outline-none
-                      transition
-                      placeholder:text-muted-foreground
-                      focus:border-primary
-                      focus:ring-2
-                      focus:ring-primary/10
-                    "
-                  />
-                </div>
-              </div>
-
-              {/* Description */}
-              <div>
-                <label className="mb-2 block text-sm font-medium">Deskripsi</label>
-
-                <textarea
-                  name="description"
-                  value={form.description}
-                  onChange={handleChange}
-                  rows={4}
-                  placeholder="Deskripsi singkat laporan..."
-                  className="
-                    w-full
-                    resize-none
-                    rounded-xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    leading-6
-                    text-foreground
-                    outline-none
-                    transition
-                    placeholder:text-muted-foreground
-                    focus:border-primary
-                    focus:ring-2
-                    focus:ring-primary/10
-                  "
-                />
-              </div>
-
-              {/* Cover Image */}
-              <div>
-                <label className="mb-2 block text-sm font-medium">Cover Image</label>
-
-                <div
-                  className="
-                    overflow-hidden
-                    rounded-2xl
-                    border
-                    border-dashed
-                    border-border
-                    bg-background
-                  "
-                >
-                  {!coverPreview ? (
-                    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                      <div
-                        className="
-                          flex
-                          h-14
-                          w-14
-                          items-center
-                          justify-center
-                          rounded-full
-                          border
-                          border-border
-                          bg-card
-                        "
-                      >
-                        <ImageIcon size={24} className="text-muted-foreground" />
-                      </div>
-
-                      <p className="mt-4 text-sm font-medium">Pilih gambar cover</p>
-
-                      <p className="mt-1 text-xs text-muted-foreground">JPG, JPEG, PNG, atau WEBP. Maksimal 5 MB.</p>
-
-                      <label
-                        className="
-                          mt-5
-                          inline-flex
-                          cursor-pointer
-                          items-center
-                          gap-2
-                          rounded-full
-                          border
-                          border-border
-                          px-4
-                          py-2.5
-                          text-sm
-                          font-medium
-                          transition-all
-                          hover:bg-secondary
-                        "
-                      >
-                        <ImageIcon size={16} />
-                        Pilih Gambar
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={handleCoverChange}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  ) : (
-                    <div className="p-5">
-                      {/* Preview */}
-                      <div className="overflow-hidden rounded-2xl border border-border bg-secondary">
-                        <img src={coverPreview} alt="Preview cover" className="h-64 w-full object-cover md:h-80" />
-                      </div>
-
-                      {/* Cover Actions */}
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {!form.cover_image && (
-                          <button
-                            type="button"
-                            onClick={handleUploadCover}
-                            disabled={uploadingCover}
-                            className="
-                              inline-flex
-                              items-center
-                              gap-2
-                              rounded-full
-                              bg-primary
-                              px-4
-                              py-2.5
-                              text-sm
-                              font-medium
-                              text-primary-foreground
-                              transition-all
-                              hover:-translate-y-0.5
-                              disabled:cursor-not-allowed
-                              disabled:opacity-60
-                            "
-                          >
-                            <Upload size={16} />
-
-                            {uploadingCover ? "Mengupload..." : "Upload Cover"}
-                          </button>
-                        )}
-
-                        <label
-                          className="
-                            inline-flex
-                            cursor-pointer
-                            items-center
-                            gap-2
-                            rounded-full
-                            border
-                            border-border
-                            px-4
-                            py-2.5
-                            text-sm
-                            font-medium
-                            transition-all
-                            hover:bg-secondary
-                          "
-                        >
-                          <ImageIcon size={16} />
-                          Ganti Gambar
-                          <input
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={handleCoverChange}
-                            className="hidden"
-                          />
-                        </label>
-
-                        <button
-                          type="button"
-                          onClick={handleRemoveCover}
-                          className="
-                            inline-flex
-                            items-center
-                            gap-2
-                            rounded-full
-                            border
-                            border-red-500/20
-                            px-4
-                            py-2.5
-                            text-sm
-                            font-medium
-                            text-red-600
-                            transition-all
-                            hover:bg-red-500/10
-                            dark:text-red-400
-                          "
-                        >
-                          <X size={16} />
-                          Hapus
-                        </button>
-                      </div>
-
-                      {/* Upload Status */}
-                      {form.cover_image && (
-                        <p
-                          className="
-                            mt-3
-                            inline-flex
-                            items-center
-                            gap-1.5
-                            text-xs
-                            text-emerald-600
-                            dark:text-emerald-400
-                          "
-                        >
-                          <Check size={14} />
-                          Cover berhasil diupload.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Status */}
-              <div>
-                <label className="mb-2 block text-sm font-medium">Status</label>
-
-                <select
-                  name="status"
-                  value={form.status}
-                  onChange={handleChange}
-                  className="
-                    w-full
-                    rounded-xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    text-foreground
-                    outline-none
-                    transition
-                    focus:border-primary
-                    focus:ring-2
-                    focus:ring-primary/10
-                  "
-                >
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                </select>
-              </div>
-
-              {/* Submit */}
-              <div
-                className="
-                  flex
-                  flex-col-reverse
-                  gap-3
-                  border-t
-                  border-border
-                  pt-6
-                  sm:flex-row
-                  sm:items-center
-                  sm:justify-between
-                "
-              >
-                <button
-                  type="button"
-                  onClick={() => navigate("/admin/reports")}
-                  className="
-                    rounded-full
-                    border
-                    border-border
-                    px-5
-                    py-3
-                    text-sm
-                    font-medium
-                    text-muted-foreground
-                    transition-all
-                    hover:bg-secondary
-                    hover:text-foreground
-                  "
-                >
-                  Batal
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={loading || uploadingCover}
-                  className="
-                    inline-flex
-                    items-center
-                    justify-center
-                    rounded-full
-                    px-6
-                    py-3
-                    text-sm
-                    font-medium
-                    border border-border
-                    text-muted-foreground
-                    hover:bg-secondary
-                    hover:text-foreground
-                    transition-all
-                    hover:-translate-y-0.5
-                    disabled:cursor-not-allowed
-                    disabled:opacity-60
-                  "
-                >
-                  {loading ? "Menyimpan..." : "Buat Laporan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
-    </main>
+          <CoverField
+            preview={coverPreview}
+            pendingFile={coverFile}
+            saved={Boolean(form.cover_image)}
+            uploading={uploadingCover}
+            onPick={handleCoverChange}
+            onUpload={handleUploadCover}
+            onRemove={handleRemoveCover}
+          />
+        </aside>
+      </form>
+    </AdminLayout>
   );
 }

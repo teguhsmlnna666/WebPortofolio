@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Menu, X, Sun, Moon } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { TubelightLamp } from "../ui/tubelight-navbar";
 import BrandLogo from "../ui/BrandLogo";
 import { NAVBAR_OFFSET, scrollToY } from "../../lib/smooth-scroll";
+
+const SECTIONS = ["about", "projects", "reports", "gallery", "contact"];
 
 export default function Navbar() {
   const location = useLocation();
@@ -17,7 +19,7 @@ export default function Navbar() {
   // =====================================================
   // DAFTAR SECTION
   // =====================================================
-  const sections = ["about", "projects", "reports", "gallery", "contact"];
+  const sections = SECTIONS;
 
   // =====================================================
   // DARK MODE
@@ -58,17 +60,15 @@ export default function Navbar() {
   // =====================================================
   useEffect(() => {
     // Hanya mendeteksi section ketika berada di Home
-    if (location.pathname !== "/") {
-      setActiveSection("");
-      return;
-    }
+    // (status aktif hanya dipakai saat pathname === "/", jadi tidak perlu direset)
+    if (location.pathname !== "/") return;
 
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 160;
 
       let currentSection = "home";
 
-      for (const section of sections) {
+      for (const section of SECTIONS) {
         const element = document.getElementById(section);
 
         if (!element) continue;

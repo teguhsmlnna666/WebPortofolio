@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Image as ImageIcon, LogOut, Moon, Sun, Upload, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Save } from "lucide-react";
+import AdminLayout from "../../components/admin/AdminLayout";
+import { btnOutline, btnPrimary, card, CategoryChip, ErrorNote, inputBox, inputPill, Spinner } from "../../components/admin/ui";
+import { CoverField, EditorTopBar, Field, SectionCard, StatusSegment, titleInput } from "../../components/admin/editor";
+import { PROJECT_CATEGORIES } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
@@ -12,14 +16,6 @@ function AdminProjectForm() {
   const isEdit = Boolean(id);
 
   const token = localStorage.getItem("admin_token");
-
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof document !== "undefined") {
-      return document.documentElement.classList.contains("dark");
-    }
-
-    return false;
-  });
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
@@ -116,41 +112,11 @@ function AdminProjectForm() {
   |--------------------------------------------------------------------------
   */
 
-  const toggleTheme = () => {
-    const html = document.documentElement;
-    const nextTheme = !isDark;
-
-    html.classList.toggle("dark", nextTheme);
-
-    localStorage.setItem("theme", nextTheme ? "dark" : "light");
-
-    setIsDark(nextTheme);
-  };
-
   /*
   |--------------------------------------------------------------------------
   | Logout
   |--------------------------------------------------------------------------
   */
-
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_URL}/logout`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-        },
-      });
-    } catch (err) {
-      console.error("Logout error:", err);
-    } finally {
-      localStorage.removeItem("admin_token");
-      localStorage.removeItem("admin_user");
-
-      navigate("/");
-    }
-  };
 
   /*
   |--------------------------------------------------------------------------
@@ -234,7 +200,7 @@ function AdminProjectForm() {
 
       const uploadData = new FormData();
 
-      uploadData.append("cover", coverFile);
+      uploadData.append("image", coverFile);
 
       const response = await fetch(`${API_URL}/upload/cover`, {
         method: "POST",
@@ -423,185 +389,71 @@ function AdminProjectForm() {
     }
   };
 
-  /*
-  |--------------------------------------------------------------------------
-  | Loading
-  |--------------------------------------------------------------------------
-  */
+  const setField = (name, value) => handleChange({ target: { name, value } });
+
+  const techList = form.tech_stack
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  const breadcrumb = isEdit ? "Edit project" : "Tambah project";
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-background text-foreground">
-        <div className="mx-auto flex min-h-screen max-w-7xl items-center justify-center px-6">
-          <p className="text-sm text-muted-foreground">Memuat project...</p>
-        </div>
-      </main>
+      <AdminLayout active="projects" breadcrumb={breadcrumb}>
+        <Spinner label="Memuat project…" />
+      </AdminLayout>
     );
   }
 
-  /*
-  |--------------------------------------------------------------------------
-  | Render
-  |--------------------------------------------------------------------------
-  */
-
-  return (
-    <main className="min-h-screen bg-background text-foreground">
-      {/* Top Navigation */}
-      <div>
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5 lg:px-8">
-          <Link
-            to="/admin/projects"
-            className="
-              group
-              inline-flex
-              items-center
-              gap-2
-              rounded-full
-              border
-              border-border
-              px-4
-              py-2
-              text-sm
-              font-medium
-              text-muted-foreground
-              transition-all
-              duration-300
-              hover:-translate-y-0.5
-              hover:bg-secondary
-              hover:text-foreground
-            "
-          >
-            <ArrowLeft
-              size={16}
-              className="
-                transition-transform
-                duration-300
-                group-hover:-translate-x-0.5
-              "
-            />
+  if (isEdit && error && !form.title) {
+    return (
+      <AdminLayout active="projects" breadcrumb={breadcrumb}>
+        <div className={`${card} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-8 text-center`}>
+          <ErrorNote>{error}</ErrorNote>
+          <Link to="/admin/projects" className={btnPrimary}>
+            <ArrowLeft size={16} />
             Kembali ke Projects
           </Link>
-
-          <div className="flex items-center gap-2">
-            {/* Logout */}
-            <button
-              onClick={handleLogout}
-              className="
-                inline-flex
-                items-center
-                gap-2
-                rounded-full
-                border
-                border-border
-                px-4
-                py-2
-                text-sm
-                font-medium
-                text-muted-foreground
-                transition-all
-                duration-300
-                hover:-translate-y-0.5
-                hover:bg-secondary
-                hover:text-foreground
-              "
-            >
-              <LogOut size={15} />
-              Logout
-            </button>
-
-            {/* Theme */}
-            <button
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="
-                inline-flex
-                items-center
-                justify-center
-                rounded-full
-                border
-                border-border
-                p-2.5
-                text-muted-foreground
-                transition-all
-                duration-300
-                hover:-translate-y-0.5
-                hover:bg-secondary
-                hover:text-foreground
-              "
-            >
-              {isDark ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-          </div>
         </div>
-      </div>
+      </AdminLayout>
+    );
+  }
 
-      {/* Main Content */}
-      <div className="mx-auto max-w-5xl px-6 pb-10 lg:px-8">
-        {/* Page Header */}
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">Admin</p>
+  return (
+    <AdminLayout active="projects" breadcrumb={breadcrumb}>
+      <EditorTopBar
+        backTo="/admin/projects"
+        backLabel="Kembali ke Projects"
+        crumb={isEdit ? "Projects / Edit" : "Projects / Baru"}
+        title={form.title || (isEdit ? "Tanpa judul" : "Project baru")}
+      >
+        <Link to="/admin/projects" className={`${btnOutline} h-10 px-4`}>
+          Batal
+        </Link>
+        <button type="submit" form="project-form" disabled={saving || uploadingCover} className={`${btnPrimary} h-10`}>
+          <Save size={16} />
+          {saving ? "Menyimpan..." : isEdit ? "Simpan perubahan" : "Tambah project"}
+        </button>
+      </EditorTopBar>
 
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            {isEdit ? "Edit Project" : "Tambah Project"}
-          </h1>
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-          <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">
-            {isEdit
-              ? "Perbarui informasi project yang ditampilkan pada portfolio."
-              : "Tambahkan project baru yang akan ditampilkan pada portfolio."}
-          </p>
+      {success && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl bg-[#e6f4ea] px-4 py-3 text-sm font-medium text-[#137333] dark:bg-[#81c995]/15 dark:text-[#81c995]"
+        >
+          <Check size={16} />
+          {success}
         </div>
+      )}
 
-        {/* Error */}
-        {error && (
-          <div
-            className="
-              mb-6
-              rounded-2xl
-              border
-              border-red-500/20
-              bg-red-500/5
-              px-5
-              py-4
-              text-sm
-              text-red-600
-              dark:text-red-400
-            "
-          >
-            {error}
-          </div>
-        )}
-
-        {/* Success */}
-        {success && (
-          <div
-            className="
-              mb-6
-              rounded-2xl
-              border
-              border-emerald-500/20
-              bg-emerald-500/5
-              px-5
-              py-4
-              text-sm
-              text-emerald-600
-              dark:text-emerald-400
-            "
-          >
-            {success}
-          </div>
-        )}
-
-        {/* Form Card */}
-        <div className="overflow-hidden rounded-3xl border border-border bg-card">
-          <form onSubmit={handleSubmit} className="space-y-7 p-6">
-            {/* Title */}
-            <div>
-              <label htmlFor="title" className="mb-2 block text-sm font-medium">
-                Judul Project
-              </label>
-
+      <form id="project-form" onSubmit={handleSubmit} className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        {/* Kolom utama */}
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          <SectionCard>
+            <Field label="Judul" htmlFor="title">
               <input
                 id="title"
                 name="title"
@@ -609,128 +461,24 @@ function AdminProjectForm() {
                 value={form.title}
                 onChange={handleChange}
                 placeholder="Contoh: Expense Tracker"
-                className="
-                  w-full
-                  rounded-2xl
-                  border
-                  border-border
-                  bg-background
-                  px-4
-                  py-3
-                  text-sm
-                  text-foreground
-                  outline-none
-                  transition-all
-                  placeholder:text-muted-foreground
-                  focus:border-foreground
-                "
+                className={titleInput}
               />
-            </div>
-
-            {/* Description */}
-            <div>
-              <label htmlFor="description" className="mb-2 block text-sm font-medium">
-                Deskripsi
-              </label>
-
+            </Field>
+            <Field label="Deskripsi" htmlFor="description">
               <textarea
                 id="description"
                 name="description"
+                rows={5}
                 value={form.description}
                 onChange={handleChange}
-                rows={5}
                 placeholder="Jelaskan project secara singkat..."
-                className="
-                  w-full
-                  resize-none
-                  rounded-2xl
-                  border
-                  border-border
-                  bg-background
-                  px-4
-                  py-3
-                  text-sm
-                  text-foreground
-                  outline-none
-                  transition-all
-                  placeholder:text-muted-foreground
-                  focus:border-foreground
-                "
+                className={`${inputBox} resize-y leading-6`}
               />
-            </div>
+            </Field>
+          </SectionCard>
 
-            {/* Category & Status */}
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* Category */}
-              <div>
-                <label htmlFor="category" className="mb-2 block text-sm font-medium">
-                  Kategori
-                </label>
-
-                <select
-                  id="category"
-                  name="category"
-                  value={form.category}
-                  onChange={handleChange}
-                  className="
-                    w-full
-                    rounded-2xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    text-foreground
-                    outline-none
-                    transition-all
-                    focus:border-foreground
-                  "
-                >
-                  <option value="Web">Web</option>
-                  <option value="Java">Java</option>
-                  <option value="Mobile">Mobile</option>
-                </select>
-              </div>
-
-              {/* Status */}
-              <div>
-                <label htmlFor="status" className="mb-2 block text-sm font-medium">
-                  Status
-                </label>
-
-                <select
-                  id="status"
-                  name="status"
-                  value={form.status}
-                  onChange={handleChange}
-                  className="
-                    w-full
-                    rounded-2xl
-                    border
-                    border-border
-                    bg-background
-                    px-4
-                    py-3
-                    text-sm
-                    text-foreground
-                    outline-none
-                    transition-all
-                    focus:border-foreground
-                  "
-                >
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Tech Stack */}
-            <div>
-              <label htmlFor="tech_stack" className="mb-2 block text-sm font-medium">
-                Tech Stack
-              </label>
-
+          <SectionCard title="Teknologi & tautan">
+            <Field label="Tech stack" htmlFor="tech_stack" hint="Pisahkan setiap teknologi menggunakan koma.">
               <input
                 id="tech_stack"
                 name="tech_stack"
@@ -738,332 +486,82 @@ function AdminProjectForm() {
                 value={form.tech_stack}
                 onChange={handleChange}
                 placeholder="React, Laravel, Tailwind CSS"
-                className="
-                  w-full
-                  rounded-2xl
-                  border
-                  border-border
-                  bg-background
-                  px-4
-                  py-3
-                  text-sm
-                  text-foreground
-                  outline-none
-                  transition-all
-                  placeholder:text-muted-foreground
-                  focus:border-foreground
-                "
+                className={inputPill}
               />
-
-              <p className="mt-2 text-xs text-muted-foreground">Pisahkan setiap teknologi menggunakan koma.</p>
-            </div>
-
-            {/* GitHub */}
-            <div>
-              <label htmlFor="github_url" className="mb-2 block text-sm font-medium">
-                GitHub URL
-              </label>
-
-              <input
-                id="github_url"
-                name="github_url"
-                type="url"
-                value={form.github_url}
-                onChange={handleChange}
-                placeholder="https://github.com/username/project"
-                className="
-                  w-full
-                  rounded-2xl
-                  border
-                  border-border
-                  bg-background
-                  px-4
-                  py-3
-                  text-sm
-                  text-foreground
-                  outline-none
-                  transition-all
-                  placeholder:text-muted-foreground
-                  focus:border-foreground
-                "
-              />
-            </div>
-
-            {/* Demo */}
-            <div>
-              <label htmlFor="demo_url" className="mb-2 block text-sm font-medium">
-                Demo URL
-              </label>
-
-              <input
-                id="demo_url"
-                name="demo_url"
-                type="url"
-                value={form.demo_url}
-                onChange={handleChange}
-                placeholder="https://example.com"
-                className="
-                  w-full
-                  rounded-2xl
-                  border
-                  border-border
-                  bg-background
-                  px-4
-                  py-3
-                  text-sm
-                  text-foreground
-                  outline-none
-                  transition-all
-                  placeholder:text-muted-foreground
-                  focus:border-foreground
-                "
-              />
-            </div>
-
-            {/* Cover Image */}
-            <div>
-              <label className="mb-2 block text-sm font-medium">Cover Image</label>
-
-              <div
-                className="
-                  overflow-hidden
-                  rounded-2xl
-                  border
-                  border-dashed
-                  border-border
-                  bg-background
-                "
-              >
-                {!coverPreview ? (
-                  <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-                    <div
-                      className="
-                        flex
-                        h-14
-                        w-14
-                        items-center
-                        justify-center
-                        rounded-full
-                        border
-                        border-border
-                        bg-card
-                      "
-                    >
-                      <ImageIcon size={24} className="text-muted-foreground" />
-                    </div>
-
-                    <p className="mt-4 text-sm font-medium">Pilih gambar cover</p>
-
-                    <p className="mt-1 text-xs text-muted-foreground">JPG, JPEG, PNG, atau WEBP. Maksimal 5 MB.</p>
-
-                    <label
-                      className="
-                        mt-5
-                        inline-flex
-                        cursor-pointer
-                        items-center
-                        gap-2
-                        rounded-full
-                        border
-                        border-border
-                        px-4
-                        py-2.5
-                        text-sm
-                        font-medium
-                        transition-all
-                        hover:bg-secondary
-                      "
-                    >
-                      <ImageIcon size={16} />
-                      Pilih Gambar
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleCoverChange}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-                ) : (
-                  <div className="p-5">
-                    {/* Preview */}
-                    <div className="overflow-hidden rounded-2xl border border-border bg-secondary">
-                      <img src={coverPreview} alt="Preview cover" className="h-64 w-full object-cover md:h-80" />
-                    </div>
-
-                    {/* Cover Actions */}
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {!form.cover_image && (
-                        <button
-                          type="button"
-                          onClick={handleUploadCover}
-                          disabled={uploadingCover}
-                          className="
-                            inline-flex
-                            items-center
-                            gap-2
-                            rounded-full
-                            border
-                            border-border
-                            px-4
-                            py-2.5
-                            text-sm
-                            font-medium
-                            text-muted-foreground
-                            transition-all
-                            duration-300
-                            hover:-translate-y-0.5
-                            hover:bg-secondary
-                            hover:text-foreground
-                            disabled:cursor-not-allowed
-                            disabled:opacity-60
-                          "
-                        >
-                          <Upload size={16} />
-
-                          {uploadingCover ? "Mengupload..." : "Upload Cover"}
-                        </button>
-                      )}
-
-                      <label
-                        className="
-                          inline-flex
-                          cursor-pointer
-                          items-center
-                          gap-2
-                          rounded-full
-                          border
-                          border-border
-                          px-4
-                          py-2.5
-                          text-sm
-                          font-medium
-                          transition-all
-                          duration-300
-                          hover:-translate-y-0.5
-                          hover:bg-secondary
-                          hover:text-foreground
-                        "
-                      >
-                        <ImageIcon size={16} />
-                        Ganti Gambar
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={handleCoverChange}
-                          className="hidden"
-                        />
-                      </label>
-
-                      <button
-                        type="button"
-                        onClick={handleRemoveCover}
-                        className="
-                          inline-flex
-                          items-center
-                          gap-2
-                          rounded-full
-                          border
-                          border-red-500/20
-                          px-4
-                          py-2.5
-                          text-sm
-                          font-medium
-                          text-red-600
-                          transition-all
-                          duration-300
-                          hover:-translate-y-0.5
-                          hover:bg-red-500/10
-                          dark:text-red-400
-                        "
-                      >
-                        <X size={16} />
-                        Hapus
-                      </button>
-                    </div>
-
-                    {/* Upload Status */}
-                    {form.cover_image && (
-                      <p
-                        className="
-                          mt-3
-                          inline-flex
-                          items-center
-                          gap-1.5
-                          text-xs
-                          text-emerald-600
-                          dark:text-emerald-400
-                        "
-                      >
-                        <Check size={14} />
-                        Cover berhasil diupload.
-                      </p>
-                    )}
-                  </div>
-                )}
+            </Field>
+            {techList.length > 0 && (
+              <div className="flex flex-wrap gap-1.5" aria-label="Pratinjau tech stack">
+                {techList.map((tech, index) => (
+                  <CategoryChip key={`${tech}-${index}`} tone="surface">
+                    {tech}
+                  </CategoryChip>
+                ))}
               </div>
+            )}
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <Field label="GitHub URL" htmlFor="github_url">
+                <input
+                  id="github_url"
+                  name="github_url"
+                  type="url"
+                  value={form.github_url}
+                  onChange={handleChange}
+                  placeholder="https://github.com/username/project"
+                  className={inputPill}
+                />
+              </Field>
+              <Field label="Demo URL" htmlFor="demo_url">
+                <input
+                  id="demo_url"
+                  name="demo_url"
+                  type="url"
+                  value={form.demo_url}
+                  onChange={handleChange}
+                  placeholder="https://example.com"
+                  className={inputPill}
+                />
+              </Field>
             </div>
-
-            {/* Form Actions */}
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-6">
-              <Link
-                to="/admin/projects"
-                className="
-                  inline-flex
-                  items-center
-                  gap-2
-                  rounded-full
-                  border
-                  border-border
-                  px-4
-                  py-2.5
-                  text-sm
-                  font-medium
-                  text-muted-foreground
-                  transition-all
-                  duration-300
-                  hover:-translate-y-0.5
-                  hover:bg-secondary
-                  hover:text-foreground
-                "
-              >
-                <ArrowLeft size={16} />
-                Batal
-              </Link>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="
-                  inline-flex
-                  items-center
-                  gap-2
-                  rounded-full
-                  border
-                  border-border
-                  px-5
-                  py-2.5
-                  text-sm
-                  font-medium
-                  text-muted-foreground
-                  transition-all
-                  duration-300
-                  hover:-translate-y-0.5
-                  hover:bg-secondary
-                  hover:text-foreground
-                  disabled:cursor-not-allowed
-                  disabled:opacity-50
-                "
-              >
-                <Check size={16} />
-
-                {saving ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Project"}
-              </button>
-            </div>
-          </form>
+          </SectionCard>
         </div>
-      </div>
-    </main>
+
+        {/* Kolom samping */}
+        <aside className="flex w-full flex-col gap-4 xl:sticky xl:top-[84px] xl:w-[340px] xl:shrink-0">
+          <StatusSegment value={form.status} onChange={(value) => setField("status", value)} />
+
+          <SectionCard title="Detail">
+            <Field label="Kategori" htmlFor="category">
+              <div className="relative">
+                <select
+                  id="category"
+                  name="category"
+                  value={form.category}
+                  onChange={handleChange}
+                  className={`${inputPill} cursor-pointer appearance-none pr-10`}
+                >
+                  {PROJECT_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              </div>
+            </Field>
+          </SectionCard>
+
+          <CoverField
+            preview={coverPreview}
+            pendingFile={coverFile}
+            saved={Boolean(form.cover_image)}
+            uploading={uploadingCover}
+            onPick={handleCoverChange}
+            onUpload={handleUploadCover}
+            onRemove={handleRemoveCover}
+          />
+        </aside>
+      </form>
+    </AdminLayout>
   );
 }
 

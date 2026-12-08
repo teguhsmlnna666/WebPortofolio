@@ -5,12 +5,12 @@ export default function ConfirmDialog({ open, title = "Konfirmasi", message, onC
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-[24px] border border-sidebar-border bg-background p-6 shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary">
-              <AlertTriangle size={22} className="text-primary" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10">
+              <AlertTriangle size={22} className="text-destructive" />
             </div>
 
             <div>
@@ -21,7 +21,7 @@ export default function ConfirmDialog({ open, title = "Konfirmasi", message, onC
           <button
             type="button"
             onClick={onCancel}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
             title="Tutup"
           >
             <X size={18} />
@@ -36,7 +36,7 @@ export default function ConfirmDialog({ open, title = "Konfirmasi", message, onC
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+            className="h-11 rounded-full border border-border/35 px-5 text-sm font-semibold text-foreground transition-colors hover:border-sidebar-primary/60 hover:text-sidebar-primary"
           >
             Batal
           </button>
@@ -44,7 +44,7 @@ export default function ConfirmDialog({ open, title = "Konfirmasi", message, onC
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            className="h-11 rounded-full bg-destructive px-5 text-sm font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
           >
             Hapus
           </button>
