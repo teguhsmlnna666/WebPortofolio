@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronDown, Save } from "lucide-react";
+import { ArrowLeft, Check, Save } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { btnOutline, btnPrimary, card, CategoryChip, ErrorNote, inputBox, inputPill, Spinner } from "../../components/admin/ui";
 import { CoverField, EditorTopBar, Field, SectionCard, StatusSegment, titleInput } from "../../components/admin/editor";
 import { PROJECT_CATEGORIES } from "../../components/admin/admin-data";
+import MorphSelect, {
+  MorphSelectContent,
+  MorphSelectItem,
+  MorphSelectTrigger,
+  MorphSelectValue,
+} from "../../components/ui/select-morph";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
@@ -531,22 +537,25 @@ function AdminProjectForm() {
 
           <SectionCard title="Detail">
             <Field label="Kategori" htmlFor="category">
-              <div className="relative">
-                <select
-                  id="category"
-                  name="category"
-                  value={form.category}
-                  onChange={handleChange}
-                  className={`${inputPill} cursor-pointer appearance-none pr-10`}
-                >
+              <MorphSelect
+                id="category"
+                value={form.category}
+                onValueChange={(value) => setField("category", value)}
+                triggerRadius={22}
+                panelRadius={18}
+                className="w-full"
+              >
+                <MorphSelectTrigger className="h-11 py-0 px-4">
+                  <MorphSelectValue placeholder="Pilih kategori" />
+                </MorphSelectTrigger>
+                <MorphSelectContent>
                   {PROJECT_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
+                    <MorphSelectItem key={category} value={category}>
                       {category}
-                    </option>
+                    </MorphSelectItem>
                   ))}
-                </select>
-                <ChevronDown size={16} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              </div>
+                </MorphSelectContent>
+              </MorphSelect>
             </Field>
           </SectionCard>
 

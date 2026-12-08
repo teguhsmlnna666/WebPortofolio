@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminLayout from "../../components/admin/AdminLayout";
+import MorphSelect, {
+  MorphSelectContent,
+  MorphSelectItem,
+  MorphSelectTrigger,
+  MorphSelectValue,
+} from "../../components/ui/select-morph";
 import {
   CategoryChip,
   ErrorNote,
@@ -28,28 +34,21 @@ const SORTS = {
   title: { label: "Judul A–Z", fn: (a, b) => a.title.localeCompare(b.title, "id") },
 };
 
-// Dropdown berbentuk pil (select bawaan supaya tetap aksesibel)
-function PillSelect({ label, value, onChange, options }) {
+// Dropdown berbentuk pil (Morph Select: trigger berubah menjadi panel)
+function PillSelect({ label, value, onChange, options, className }) {
   return (
-    <label className="relative flex h-10 items-center rounded-full border border-border/35 bg-background pl-3.5 pr-9 text-sm focus-within:border-sidebar-primary">
-      <span className="whitespace-nowrap text-muted-foreground">{label}:</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0"
-        aria-label={label}
-      >
+    <MorphSelect value={value} onValueChange={onChange} triggerRadius={20} panelRadius={18} className={className}>
+      <MorphSelectTrigger aria-label={label} prefix={<span className="mr-1 text-muted-foreground">{label}:</span>} className="h-10 py-0">
+        <MorphSelectValue className="font-medium" />
+      </MorphSelectTrigger>
+      <MorphSelectContent prefix={<span className="mr-1 text-muted-foreground">{label}:</span>}>
         {options.map(([key, text]) => (
-          <option key={key} value={key}>
+          <MorphSelectItem key={key} value={key}>
             {text}
-          </option>
+          </MorphSelectItem>
         ))}
-      </select>
-      <span className="pointer-events-none ml-1 whitespace-nowrap font-medium text-foreground">
-        {options.find(([key]) => key === value)?.[1]}
-      </span>
-      <ChevronDown size={14} className="pointer-events-none absolute right-3.5 text-muted-foreground" />
-    </label>
+      </MorphSelectContent>
+    </MorphSelect>
   );
 }
 
@@ -247,12 +246,14 @@ export default function AdminReports() {
               ["published", "Published"],
               ["draft", "Draft"],
             ]}
+            className="w-[calc(50%-5px)] sm:w-[172px]"
           />
           <PillSelect
             label="Urutkan"
             value={sort}
             onChange={withReset(setSort)}
             options={Object.entries(SORTS).map(([key, { label }]) => [key, label])}
+            className="w-[calc(50%-5px)] sm:w-[220px]"
           />
         </div>
       </div>

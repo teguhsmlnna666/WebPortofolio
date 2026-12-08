@@ -1,3 +1,4 @@
+import MotionButton from "../components/ui/motion-button";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import gsap from "gsap";
@@ -868,17 +869,8 @@ export default function Home() {
                 `Menampilkan ${featuredProjects.length} dari ${filteredProjects.length} proyek`}
             </p>
 
-            <Link
-              to="/projects"
-              className="group inline-flex items-center gap-1.5 text-sm font-semibold lg:gap-2 lg:text-[15px]"
-            >
-              <span className="lg:hidden">View all</span>
-              <span className="hidden lg:inline">View all projects</span>
-              <ArrowRight
-                aria-hidden="true"
-                className="size-4 text-secondary transition-transform dark:text-primary group-hover:translate-x-1"
-              />
-            </Link>
+            <MotionButton to="/projects" label="View all" classes="w-40 lg:hidden" />
+            <MotionButton to="/projects" label="View all projects" classes="hidden lg:inline-block" />
           </div>
         </div>
       </section>
@@ -944,13 +936,7 @@ export default function Home() {
               </div>
             )}
 
-            <Link
-              to="/reports"
-              className="group hidden items-center gap-2.5 rounded-xl bg-foreground px-[22px] py-[13px] text-[15px] font-semibold text-background transition hover:-translate-y-0.5 hover:shadow-lg lg:inline-flex"
-            >
-              View All Reports
-              <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <MotionButton to="/reports" label="View all reports" classes="hidden w-fit lg:inline-block lg:w-56" />
           </motion.div>
 
           {/* Laporan terbaru */}
@@ -1020,13 +1006,7 @@ export default function Home() {
               </div>
             )}
 
-            <Link
-              to="/reports"
-              className="group mt-2 flex w-full items-center justify-center gap-2.5 rounded-xl bg-foreground px-[22px] py-3 text-[15px] font-semibold text-background lg:hidden"
-            >
-              View All Reports
-              <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <MotionButton to="/reports" label="View all reports" classes="mt-2 w-full lg:hidden" />
           </motion.div>
         </div>
       </section>
@@ -1045,16 +1025,7 @@ export default function Home() {
             <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
               Moments from <span className="text-primary">the journey.</span>
             </h2>
-            <Link
-              to="/gallery"
-              className="group hidden w-fit items-center gap-2 pt-2 text-[15px] font-semibold lg:inline-flex"
-            >
-              View all gallery
-              <ArrowRight
-                size={16}
-                className="text-secondary transition-transform group-hover:translate-x-1 dark:text-primary"
-              />
-            </Link>
+            <MotionButton to="/gallery" label="View all gallery" classes="mt-2 hidden lg:inline-block" />
           </div>
 
           <div data-reveal>
@@ -1064,16 +1035,7 @@ export default function Home() {
             />
           </div>
 
-          <Link
-            to="/gallery"
-            className="group inline-flex items-center gap-1.5 justify-self-end text-sm font-semibold lg:hidden"
-          >
-            View all gallery
-            <ArrowRight
-              size={15}
-              className="text-secondary transition-transform group-hover:translate-x-1 dark:text-primary"
-            />
-          </Link>
+          <MotionButton to="/gallery" label="View all gallery" classes="justify-self-end lg:hidden" />
         </div>
       </section>
 

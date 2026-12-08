@@ -23,6 +23,12 @@ import {
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import { btnPrimary } from "./ui";
+import MorphSelect, {
+  MorphSelectContent,
+  MorphSelectItem,
+  MorphSelectTrigger,
+  MorphSelectValue,
+} from "../ui/select-morph";
 
 // ID sementara untuk blok baru (belum tersimpan di server).
 let tempIdCounter = 0;
@@ -30,6 +36,19 @@ const createTempId = () => `new-${Date.now()}-${(tempIdCounter += 1)}`;
 
 const blockToolBtn =
   "inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30";
+
+const CODE_LANGUAGES = [
+  ["text", "Text"],
+  ["javascript", "JavaScript"],
+  ["jsx", "JSX"],
+  ["php", "PHP"],
+  ["kotlin", "Kotlin"],
+  ["python", "Python"],
+  ["dart", "Dart"],
+  ["sql", "SQL"],
+  ["html", "HTML"],
+  ["css", "CSS"],
+];
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
@@ -538,35 +557,24 @@ export default function ReportBlockEditor({ reportId, initialBlocks = [], onSave
     if (block.type === "code") {
       return (
         <div className="space-y-3">
-          <select
+          <MorphSelect
             value={block.metadata?.language || "text"}
-            onChange={(e) => updateMetadata(index, "language", e.target.value)}
-            className="
-              rounded-xl
-              border
-              border-border/30
-              bg-background
-              px-3
-              py-2
-              text-sm
-              text-foreground
-              outline-none
-              focus:border-sidebar-primary
-              focus:ring-2
-              focus:ring-sidebar-primary/20
-            "
+            onValueChange={(value) => updateMetadata(index, "language", value)}
+            triggerRadius={18}
+            panelRadius={16}
+            className="w-44"
           >
-            <option value="text">Text</option>
-            <option value="javascript">JavaScript</option>
-            <option value="jsx">JSX</option>
-            <option value="php">PHP</option>
-            <option value="kotlin">Kotlin</option>
-            <option value="python">Python</option>
-            <option value="dart">Dart</option>
-            <option value="sql">SQL</option>
-            <option value="html">HTML</option>
-            <option value="css">CSS</option>
-          </select>
+            <MorphSelectTrigger aria-label="Bahasa kode" className="h-9 py-0">
+              <MorphSelectValue />
+            </MorphSelectTrigger>
+            <MorphSelectContent>
+              {CODE_LANGUAGES.map(([value, label]) => (
+                <MorphSelectItem key={value} value={value}>
+                  {label}
+                </MorphSelectItem>
+              ))}
+            </MorphSelectContent>
+          </MorphSelect>
 
           <textarea
             rows="8"
