@@ -1,0 +1,406 @@
+/* Draggable photo stack — warna mengikuti token tema situs (index.css). */
+.ps-stage {
+  --ps-ink: var(--foreground);
+  --ps-muted: var(--muted-foreground);
+  --ps-line: color-mix(in srgb, var(--border) 24%, transparent);
+  --ps-soft: #f8f9fa;
+  --ps-panel: var(--background);
+  --ps-accent: var(--secondary);
+  --ps-paper: #ffffff;
+  --ps-paper-ink: #1f1f1f;
+  --ps-paper-muted: #5f6368;
+  /* Lebar kartu: mengikuti ruang panggung (cqw/cqh). Foto 4:3 + teks 52px. */
+  --ps-w: clamp(200px, min(64cqw, calc((100cqh - 132px) * 1.25)), 440px);
+  --ps-step: calc(var(--ps-w) * 0.32);
+
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--ps-line);
+  border-radius: 28px;
+  background: var(--ps-soft);
+  color: var(--ps-ink);
+}
+.dark .ps-stage {
+  --ps-soft: var(--card);
+  --ps-accent: var(--primary);
+  --ps-paper: #efede8;
+}
+.ps-stage.fan {
+  /* 5 kartu terbentang = lebar kartu + 4 langkah; harus muat di panggung. */
+  --ps-w: clamp(110px, min(36cqw, calc((100cqh - 132px) * 1.1)), 330px);
+}
+
+.ps-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--ps-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ps-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at 50% 50%, #000, transparent 72%);
+  opacity: 0.7;
+}
+
+/* ---------- Kontrol ---------- */
+.ps-controls {
+  position: absolute;
+  z-index: 30;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ps-switch {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--ps-line);
+  border-radius: 11px;
+  background: var(--ps-panel);
+}
+.ps-switch button,
+.ps-shuffle,
+.ps-nav button,
+.ps-close {
+  border: 0;
+  cursor: pointer;
+  transition: transform 0.16s, background-color 0.16s, color 0.16s, opacity 0.16s;
+}
+.ps-switch button {
+  width: 32px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ps-muted);
+}
+.ps-switch button.active {
+  background: color-mix(in srgb, var(--ps-accent) 18%, transparent);
+  color: var(--ps-ink);
+}
+.ps-shuffle {
+  height: 36px;
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--ps-line);
+  border-radius: 11px;
+  background: var(--ps-panel);
+  color: var(--ps-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ps-shuffle:hover:not(:disabled),
+.ps-nav button:hover {
+  background: color-mix(in srgb, var(--ps-accent) 14%, var(--ps-panel));
+}
+.ps-shuffle:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ps-shuffle:active:not(:disabled),
+.ps-switch button:active,
+.ps-nav button:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Tumpukan ---------- */
+.ps-deck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ps-w);
+  height: calc((var(--ps-w) - 20px) * 0.75 + 62px);
+  transform: translate(-50%, -46%);
+  transition: width 0.45s cubic-bezier(0.2, 0.85, 0.25, 1), height 0.45s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.ps-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 10px 10px 0;
+  border: 1px solid rgba(31, 31, 31, 0.12);
+  border-radius: 10px;
+  background: var(--ps-paper);
+  color: var(--ps-paper-ink);
+  text-align: left;
+  font: inherit;
+  box-shadow: 0 16px 40px rgba(31, 41, 55, 0.14), 0 2px 7px rgba(31, 41, 55, 0.08);
+  transform: translate3d(var(--stack-x), var(--stack-y), 0) rotate(var(--stack-r));
+  transform-origin: 50% 88%;
+  transition: transform 0.48s cubic-bezier(0.2, 0.85, 0.25, 1), box-shadow 0.25s, opacity 0.3s;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dark .ps-card {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 2px 7px rgba(0, 0, 0, 0.3);
+}
+.ps-card:focus-visible {
+  outline: 2px solid var(--ps-accent);
+  outline-offset: 3px;
+}
+.ps-card.dragging {
+  transition: box-shadow 0.25s;
+  cursor: grabbing;
+  box-shadow: 0 26px 70px rgba(31, 41, 55, 0.22);
+}
+.ps-card.hidden-card {
+  opacity: 0;
+  pointer-events: none;
+}
+.ps-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc((var(--ps-w) - 20px) * 0.75);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #dadce0;
+  transition: height 0.45s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.ps-photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ps-card:hover .ps-photo img {
+  transform: scale(1.03);
+}
+.ps-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.26) 47%, transparent 58%);
+  transform: translateX(-120%);
+  transition: transform 0.8s;
+}
+.ps-card:hover .ps-shine {
+  transform: translateX(120%);
+}
+.ps-copy {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px;
+}
+.ps-copy > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-copy b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-copy small {
+  color: var(--ps-paper-muted);
+  font-size: 11px;
+}
+.ps-copy em {
+  flex-shrink: 0;
+  color: var(--ps-paper-muted);
+  font: 500 10px "JetBrains Mono", ui-monospace, monospace;
+  font-style: normal;
+}
+.ps-open {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  color: #1f1f1f;
+  opacity: 0;
+  transform: scale(0.8);
+  backdrop-filter: blur(9px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.ps-card:hover .ps-open {
+  opacity: 1;
+  transform: none;
+}
+/* Foto cadangan yang baru masuk ke belakang tumpukan */
+.ps-card.incoming {
+  animation: ps-fade 0.4s ease both;
+}
+.ps-card.thrown-right {
+  animation: ps-throw-right 0.34s ease-in forwards;
+}
+.ps-card.thrown-left {
+  animation: ps-throw-left 0.34s ease-in forwards;
+}
+
+/* ---------- Mode kipas ---------- */
+.ps-stage.fan .ps-card {
+  transform: translate3d(calc(var(--fan-i) * var(--ps-step)), calc(max(var(--fan-i), calc(var(--fan-i) * -1)) * 14px), 0)
+    rotate(var(--fan-r));
+  cursor: pointer;
+}
+.ps-stage.fan .ps-card:hover {
+  transform: translate3d(
+      calc(var(--fan-i) * var(--ps-step)),
+      calc(max(var(--fan-i), calc(var(--fan-i) * -1)) * 14px - 18px),
+      0
+    )
+    rotate(var(--fan-r));
+  z-index: 20 !important;
+  box-shadow: 0 28px 65px rgba(31, 41, 55, 0.24);
+}
+.ps-stage.fan .ps-copy small {
+  display: none;
+}
+
+/* ---------- Navigasi & petunjuk ---------- */
+.ps-nav {
+  position: absolute;
+  z-index: 30;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 6px;
+}
+.ps-nav button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ps-line);
+  border-radius: 50%;
+  background: var(--ps-panel);
+  color: var(--ps-ink);
+}
+.ps-hint {
+  position: absolute;
+  z-index: 30;
+  left: 18px;
+  bottom: 22px;
+  margin: 0;
+  color: var(--ps-muted);
+  font: 500 11px "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Lightbox ---------- */
+.ps-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: rgba(12, 12, 12, 0.86);
+  backdrop-filter: blur(16px);
+  animation: ps-fade 0.25s;
+}
+.ps-lightbox figure {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: min(1000px, 92vw);
+  margin: 0;
+  animation: ps-focus 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ps-lightbox figure > img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(74vh, 720px);
+  display: block;
+  border-radius: 10px 10px 0 0;
+}
+.ps-lightbox figcaption {
+  height: 60px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 0 0 10px 10px;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+.ps-lightbox figcaption div {
+  display: grid;
+  gap: 2px;
+}
+.ps-lightbox figcaption b {
+  font-size: 14px;
+}
+.ps-lightbox figcaption span {
+  color: #5f6368;
+  font-size: 12px;
+}
+.ps-lightbox figcaption em {
+  font: 500 11px "JetBrains Mono", ui-monospace, monospace;
+  font-style: normal;
+}
+.ps-close {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.ps-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@keyframes ps-throw-right {
+  0% { transform: translate3d(0, 0, 0) rotate(-2.5deg); opacity: 1; }
+  45% { transform: translate3d(58%, 2px, 0) rotate(11deg); opacity: 1; }
+  100% { transform: translate3d(18%, 20px, 0) rotate(3deg) scale(0.97); opacity: 0; }
+}
+@keyframes ps-throw-left {
+  0% { transform: translate3d(0, 0, 0) rotate(-2.5deg); opacity: 1; }
+  45% { transform: translate3d(-58%, 2px, 0) rotate(-11deg); opacity: 1; }
+  100% { transform: translate3d(-18%, 20px, 0) rotate(-3deg) scale(0.97); opacity: 0; }
+}
+@keyframes ps-fade { from { opacity: 0; } }
+@keyframes ps-focus { from { opacity: 0; transform: scale(0.94) translateY(16px); } }
+
+@media (max-width: 640px) {
+  .ps-stage { border-radius: 22px; --ps-w: clamp(200px, min(84cqw, calc((100cqh - 132px) * 1.25)), 440px); }
+  .ps-stage.fan { --ps-w: clamp(96px, min(32cqw, calc((100cqh - 132px) * 1.1)), 330px); }
+  .ps-stage.fan .ps-copy b { display: none; }
+  .ps-controls { top: 12px; right: 12px; }
+  .ps-shuffle { width: 36px; padding: 0; justify-content: center; }
+  .ps-shuffle span { display: none; }
+  .ps-nav { right: 12px; bottom: 12px; }
+  .ps-hint { left: 14px; bottom: 24px; font-size: 10px; }
+  .ps-lightbox { padding: 16px; }
+  .ps-close { top: 14px; right: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-stage *,
+  .ps-lightbox,
+  .ps-lightbox * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

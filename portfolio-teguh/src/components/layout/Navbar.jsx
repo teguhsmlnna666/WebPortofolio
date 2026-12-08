@@ -17,7 +17,7 @@ export default function Navbar() {
   // =====================================================
   // DAFTAR SECTION
   // =====================================================
-  const sections = ["about", "portfolio", "reports", "gallery", "contact"];
+  const sections = ["about", "projects", "reports", "gallery", "contact"];
 
   // =====================================================
   // DARK MODE
@@ -159,12 +159,30 @@ export default function Navbar() {
 
     if (!element) return;
 
-    // Beri sedikit delay supaya DOM benar-benar siap
-    requestAnimationFrame(() => {
-      scrollToY(element.offsetTop - NAVBAR_OFFSET, { immediate: true });
+    // Konten Home (projects, reports, gambar) dimuat setelah halaman tampil
+    // sehingga posisi section bergeser. Selaraskan ulang setiap kali tinggi
+    // halaman berubah, sampai halaman stabil atau pengguna mulai menggulir.
+    let done = false;
+    const align = () => {
+      if (done) return;
+      const top = element.getBoundingClientRect().top + window.scrollY - NAVBAR_OFFSET;
+      scrollToY(Math.max(top, 0), { immediate: true });
+    };
+    const resizeObserver = new ResizeObserver(align);
+    const stop = () => {
+      done = true;
+      resizeObserver.disconnect();
+      window.clearTimeout(timer);
+      ["wheel", "touchstart", "keydown"].forEach((type) => window.removeEventListener(type, stop));
+    };
+    const timer = window.setTimeout(stop, 2500);
 
-      setActiveSection(section);
-    });
+    align();
+    requestAnimationFrame(() => setActiveSection(section));
+    resizeObserver.observe(document.body);
+    ["wheel", "touchstart", "keydown"].forEach((type) => window.addEventListener(type, stop, { passive: true }));
+
+    return stop;
   }, [location.pathname, location.hash]);
 
   return (

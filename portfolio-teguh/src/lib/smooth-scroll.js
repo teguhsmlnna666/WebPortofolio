@@ -43,6 +43,9 @@ export function startSmoothScroll() {
 /** Scroll ke posisi Y (px). Halus lewat Lenis bila aktif, selain itu scroll bawaan. */
 export function scrollToY(y, { immediate = false } = {}) {
   if (lenis) {
+    // Ukuran halaman di-cache Lenis; segarkan dulu supaya tujuan tidak terpotong
+    // oleh tinggi halaman sebelumnya (mis. setelah pindah dari /gallery ke /#gallery).
+    lenis.resize();
     lenis.scrollTo(y, { immediate, force: true });
     return;
   }

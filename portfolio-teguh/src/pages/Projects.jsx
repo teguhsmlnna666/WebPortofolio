@@ -69,7 +69,7 @@ export default function Projects() {
       ========================================================== */}
 
       <Link
-        to="/#portfolio"
+        to="/#projects"
         className="
           group fixed left-6 top-6 z-50
           inline-flex items-center gap-2

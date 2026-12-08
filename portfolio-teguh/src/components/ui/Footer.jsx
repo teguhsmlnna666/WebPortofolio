@@ -37,7 +37,7 @@ export default function Footer1() {
   const navItems = [
     { label: "Home", href: "/" },
     { label: "About", href: "/#about" },
-    { label: "Portfolio", href: "/#portfolio" },
+    { label: "Projects", href: "/#projects" },
     { label: "Reports", href: "/reports" },
     { label: "Gallery", href: "/#gallery" },
   ];

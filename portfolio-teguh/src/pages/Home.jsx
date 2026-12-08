@@ -9,7 +9,6 @@ import {
   ChartPie,
   Code2,
   Mail,
-  MapPin,
   Smartphone,
 } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
@@ -18,6 +17,8 @@ import Footer from "../components/ui/Footer";
 import Toast from "../components/ui/Toast";
 import VinylProfileCard from "../components/ui/VinylProfileCard";
 import { VariableFontCursorProximity } from "../components/ui/variable-font-cursor-proximity";
+import { DraggablePhotoStack } from "../components/ui/draggable-photo-stack";
+import { AvatarPicker } from "../components/ui/avatar-picker";
 import { gallery } from "../data/gallery";
 import { setPageTitle } from "../lib/page-title";
 
@@ -30,7 +31,7 @@ const SECTION_TITLES = [
   ["about", "About"],
   ["skills", "About"],
   ["learning", "About"],
-  ["portfolio", "Projects"],
+  ["projects", "Projects"],
   ["reports", "Reports"],
   ["gallery", "Gallery"],
   ["contact", "Contact"],
@@ -51,19 +52,8 @@ const contactLinks = [
   },
 ];
 
-// Figma 5:300 / 10:384 — bento 5 foto + petak "+N foto".
-// Mobile: grid 6 kolom (1 besar, 2 sedang, 3 kecil). Desktop: 4 kolom x 3 baris.
-const GALLERY_PREVIEW = 5;
-const galleryPreview = gallery.slice(0, GALLERY_PREVIEW);
-const extraPhotos = gallery.length - GALLERY_PREVIEW;
-const galleryTileClasses = [
-  "col-span-6 h-[clamp(170px,calc(100svh-594px),250px)] rounded-[22px] md:h-[380px] lg:col-[1] lg:row-[1/4] lg:h-auto lg:rounded-3xl",
-  "col-span-3 h-[150px] rounded-[18px] md:h-[240px] lg:col-[2] lg:row-[1] lg:h-auto lg:rounded-3xl",
-  "col-span-3 h-[150px] rounded-[18px] md:h-[240px] lg:col-[2] lg:row-[2/4] lg:h-auto lg:rounded-3xl",
-  "col-span-2 h-[100px] rounded-2xl md:h-[160px] lg:col-[3/5] lg:row-[1/3] lg:h-auto lg:rounded-3xl",
-  "col-span-2 h-[100px] rounded-2xl md:h-[160px] lg:col-[3] lg:row-[3] lg:h-auto lg:rounded-[20px]",
-  "col-span-2 h-[100px] rounded-2xl md:h-[160px] lg:col-[4] lg:row-[3] lg:h-auto lg:rounded-[20px]",
-];
+// Galeri Home: tumpukan foto yang bisa diseret (components/ui/draggable-photo-stack).
+const galleryPhotos = gallery.map((item) => ({ id: item.id, src: item.image, title: item.title }));
 
 // Figma 4:101 (desktop) / 9:291 (mobile). `short*` = teks versi mobile.
 const skills = [
@@ -145,6 +135,15 @@ function Chip({ label }) {
   );
 }
 
+// Avatar di section About. Isi `src` dengan path gambar (mis. "/images/avatar-1.jpg")
+// untuk mengganti placeholder; gambar otomatis memenuhi piringan.
+const aboutAvatars = [
+  { id: 1, src: "/images/avatar-1.jpg", alt: "Avatar 1" },
+  { id: 2, src: "/images/avatar-2.jpg", alt: "Avatar 2" },
+  { id: 3, src: "/images/avatar-3.jpg", alt: "Avatar 3" },
+  { id: 4, src: "/images/avatar-4.jpg", alt: "Avatar 4" },
+];
+
 export default function Home() {
   const heroRef = useRef(null);
   const mainRef = useRef(null);
@@ -183,21 +182,6 @@ export default function Home() {
             scrollTrigger: { trigger: el, start: "top 88%", once: true },
           });
         });
-
-        // Gallery: petak muncul bergantian.
-        const grid = mainRef.current?.querySelector("[data-gallery-grid]");
-        if (grid) {
-          gsap.from(grid.querySelectorAll("[data-gallery-tile]"), {
-            y: 28,
-            scale: 0.97,
-            opacity: 0,
-            duration: 0.8,
-            stagger: 0.07,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: { trigger: grid, start: "top 82%", once: true },
-          });
-        }
       });
     }, mainRef);
 
@@ -450,7 +434,7 @@ export default function Home() {
 
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3 pt-0 lg:pt-2">
               <a
-                href="#portfolio"
+                href="#projects"
                 className="group inline-flex h-14 items-center gap-4 rounded-full bg-hero-ink pl-[26px] pr-2 text-base font-medium text-hero-bg transition-colors hover:bg-black dark:hover:bg-white"
               >
                 View Portfolio
@@ -508,22 +492,13 @@ export default function Home() {
         className="flex min-h-[calc(100svh-5rem)] items-center border-t border-sidebar-border px-6 pb-8 pt-6 short:pb-6 short:pt-4 lg:px-8 lg:py-14 lg:short:py-8"
       >
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 short:gap-3 lg:flex-row lg:items-center lg:gap-20 lg:max-xl:gap-12">
-          {/* Photo */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.7 }}
-            className="group relative h-[clamp(150px,calc(100svh-38rem),230px)] w-full shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-[#edf7ff] to-[#dbe0e8] sm:h-[320px] lg:h-[min(660px,calc(100svh-5rem-7rem))] lg:w-[min(480px,40%)] lg:rounded-[28px]"
-          >
-            <img
-              src="/images/profil2.jpg"
-              alt="Teguh Esa Maulanna"
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-            />
-          </motion.div>
+          {/* Avatar picker (kaca iOS) */}
+          <AvatarPicker
+            avatars={aboutAvatars}
+            name="Me"
+            caption="Select avatar"
+            className="w-full shrink-0 lg:h-[min(660px,calc(100svh-5rem-7rem))] lg:w-[min(480px,40%)]"
+          />
 
           {/* Text */}
           <motion.div
@@ -538,17 +513,6 @@ export default function Home() {
             <h2 className="max-w-[700px] text-[30px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-[clamp(2.5rem,3.6vw,3.25rem)] lg:leading-[1.08]">
               Learning technology by <span className="text-primary">actually building things.</span>
             </h2>
-
-            <p className="max-w-[660px] text-[15px] leading-[1.55] text-muted-foreground lg:text-lg lg:short:text-base">
-              <span className="md:hidden">
-                Mahasiswa Informatika Universitas Andalas yang belajar lewat perkuliahan, praktikum, proyek, dan
-                eksplorasi mandiri.
-              </span>
-              <span className="hidden md:inline">
-                Saya mahasiswa Informatika Universitas Andalas yang terus mengembangkan kemampuan melalui perkuliahan,
-                praktikum, proyek, dan eksplorasi mandiri.
-              </span>
-            </p>
 
             {/* Personal note */}
             <div className="flex w-full flex-col gap-1.5 rounded-2xl border border-border/20 bg-card p-4 short:p-3.5 lg:gap-2.5 lg:rounded-[20px] lg:p-6 lg:short:p-5">
@@ -610,12 +574,6 @@ export default function Home() {
                 Things I learn <span className="text-primary">and work with.</span>
               </h2>
             </div>
-            <p className="text-sm leading-normal text-muted-foreground md:text-base lg:w-[420px] lg:shrink-0 lg:text-[17px] lg:leading-[1.55]">
-              <span className="md:hidden">Teknologi yang terus saya kembangkan lewat kuliah, praktikum, dan proyek.</span>
-              <span className="hidden md:inline">
-                Teknologi yang saya gunakan dan terus saya kembangkan melalui perkuliahan, praktikum, dan proyek.
-              </span>
-            </p>
           </motion.div>
 
           {/* Cards: 2x2 di mobile/tablet, 4 kolom di desktop */}
@@ -762,7 +720,7 @@ export default function Home() {
       ====================================================== */}
       {/* Fit-to-screen: Figma 5:107 (desktop) / 10:262 (mobile) */}
       <section
-        id="portfolio"
+        id="projects"
         className="flex min-h-[calc(100svh-5rem)] items-center border-t border-sidebar-border px-6 pb-8 pt-6 short:pb-6 short:pt-4 lg:px-8 lg:py-14 lg:short:py-8"
       >
         <div className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-5 lg:gap-10">
@@ -1076,22 +1034,20 @@ export default function Home() {
       {/* =====================================================
     GALLERY
 ====================================================== */}
-      {/* Figma 5:300 (desktop) / 10:384 (mobile) */}
+      {/* Figma 5:300 / 10:384 — isi diganti tumpukan foto interaktif */}
       <section
         id="gallery"
         className="flex min-h-[calc(100svh-5rem)] items-center border-t border-sidebar-border px-6 pb-8 pt-6 short:pb-6 short:pt-4 lg:px-8 lg:py-14 lg:short:py-8"
       >
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 lg:gap-9 lg:[@media(max-height:820px)]:gap-6">
-          <div data-reveal className="flex items-end justify-between gap-6">
-            <div className="flex flex-col gap-3.5 lg:gap-5">
-              <SectionLabel number="06" title="Gallery" />
-              <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
-                Moments from <span className="text-primary">the journey.</span>
-              </h2>
-            </div>
+        <div className="mx-auto grid w-full max-w-[1200px] gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-center lg:gap-14">
+          <div data-reveal className="flex flex-col gap-3.5 lg:gap-5">
+            <SectionLabel number="06" title="Gallery" />
+            <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
+              Moments from <span className="text-primary">the journey.</span>
+            </h2>
             <Link
               to="/gallery"
-              className="group hidden shrink-0 items-center gap-2 text-[15px] font-semibold lg:inline-flex"
+              className="group hidden w-fit items-center gap-2 pt-2 text-[15px] font-semibold lg:inline-flex"
             >
               View all gallery
               <ArrowRight
@@ -1101,54 +1057,16 @@ export default function Home() {
             </Link>
           </div>
 
-          <div data-gallery-grid className="grid grid-cols-6 gap-2.5 md:gap-3.5 lg:h-[min(470px,calc(100svh-5rem-16rem))] lg:grid-cols-[520fr_324fr_154fr_154fr] lg:grid-rows-[227fr_57fr_154fr] lg:gap-4">
-            {galleryPreview.map((item, index) => (
-              <Link
-                key={item.id}
-                to="/gallery"
-                data-gallery-tile
-                className={`group relative min-h-0 overflow-hidden bg-card ${galleryTileClasses[index]}`}
-              >
-                <img
-                  src={item.image}
-                  alt={item.title || `Gallery ${index + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                {index === 0 && (
-                  <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-xl border border-border/20 bg-background/95 px-3 py-[7px] text-xs font-semibold lg:bottom-5 lg:left-5 lg:rounded-[14px] lg:px-3.5 lg:py-2.5 lg:text-[13px]">
-                    <MapPin size={14} className="text-secondary dark:text-primary" />
-                    Padang, Sumatera Barat
-                  </span>
-                )}
-              </Link>
-            ))}
-
-            {extraPhotos > 0 && (
-              <Link
-                to="/gallery"
-                aria-label={`Lihat ${extraPhotos} foto lainnya`}
-                data-gallery-tile
-                className={`group relative min-h-0 overflow-hidden bg-card ${galleryTileClasses[5]}`}
-              >
-                <img
-                  src={gallery[5].image}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-sm font-semibold text-white transition-colors group-hover:bg-black/45 lg:text-base">
-                  +{extraPhotos} foto
-                </span>
-              </Link>
-            )}
+          <div data-reveal>
+            <DraggablePhotoStack
+              photos={galleryPhotos}
+              className="h-[clamp(340px,calc(100svh-5rem-13rem),480px)] md:h-[clamp(420px,calc(100svh-5rem-15rem),560px)] lg:h-[min(580px,calc(100svh-5rem-7rem))]"
+            />
           </div>
 
           <Link
             to="/gallery"
-            className="group inline-flex items-center gap-1.5 self-end text-sm font-semibold lg:hidden"
+            className="group inline-flex items-center gap-1.5 justify-self-end text-sm font-semibold lg:hidden"
           >
             View all gallery
             <ArrowRight
