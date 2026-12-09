@@ -8,18 +8,7 @@ import Footer from "../components/ui/Footer";
 import { getLenis } from "../lib/smooth-scroll";
 
 // Desain: design-ref/public/Gallery.dc.html dan GalleryLightbox.dc.html.
-// Pola span per 9 foto. 3 kolom (lg): pola penuh; 2 kolom: lebar dibatasi 2; HP: tanpa span.
-const SPANS = [
-  "sm:row-span-2",
-  "",
-  "",
-  "sm:col-span-2",
-  "",
-  "",
-  "sm:row-span-2",
-  "sm:col-span-2",
-  "sm:col-span-2 lg:col-span-3",
-];
+// Semua foto 4:3 (1024×768), jadi setiap kotak juga 4:3 agar foto tampil utuh tanpa terpotong.
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -256,7 +245,7 @@ export default function Gallery() {
         {/* Grid foto */}
         <section
           aria-label="Foto"
-          className="grid auto-rows-[220px] grid-cols-1 gap-3 sm:grid-flow-dense sm:auto-rows-[200px] sm:grid-cols-2 sm:gap-4 lg:auto-rows-[240px] lg:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
         >
           {gallery.map((photo, index) => {
             const caption = captionOf(photo) || photo.title;
@@ -268,9 +257,7 @@ export default function Gallery() {
                 {...fadeUp(0.06 + (index % 9) * 0.04)}
                 onClick={(event) => open(index, event)}
                 aria-label={`Buka ${photo.title}`}
-                className={`group relative overflow-hidden rounded-[20px] bg-card text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                  SPANS[index % SPANS.length]
-                }`}
+                className="group relative aspect-[4/3] overflow-hidden rounded-[20px] bg-card text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <img
                   src={photo.image}
