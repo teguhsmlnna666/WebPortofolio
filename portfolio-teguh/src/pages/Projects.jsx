@@ -283,7 +283,7 @@ export default function Projects() {
             {...fadeUp(0.08)}
             className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-[#eceef1] dark:border-sidebar-border"
           >
-            <nav role="tablist" aria-label="Filter kategori" className="-mb-px flex gap-7 overflow-x-auto sm:gap-8">
+            <nav role="tablist" aria-label="Filter kategori" className="-mb-px flex gap-7 overflow-x-auto overflow-y-hidden sm:gap-8">
               {categories.map((category) => {
                 const isActive = activeCategory === category;
 
