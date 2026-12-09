@@ -263,18 +263,12 @@ export default function Projects() {
           KONTEN (design-ref/public/Projects.dc.html)
       ========================================================== */}
 
-      <div className="mx-auto flex max-w-[1120px] flex-col gap-14 px-6 pb-28 pt-28 sm:px-8 lg:gap-20 lg:pb-[140px] lg:pt-[152px]">
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-6 pb-28 pt-24 sm:px-8 lg:gap-10 lg:pb-[140px] lg:pt-28">
         {/* Header */}
-        <motion.header {...fadeUp()} className="flex flex-col gap-4 lg:gap-5">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[#4e7a8c] dark:text-[#8fb3c2]">
-            Projects
-          </span>
-          <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-[60px]">
+        <motion.header {...fadeUp()}>
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.035em] sm:text-4xl lg:text-[44px]">
             My projects <span className="text-[#9aa0a6]">&amp; works.</span>
           </h1>
-          <p className="max-w-[560px] text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Hal-hal yang saya bangun selama kuliah dan eksplorasi mandiri.
-          </p>
         </motion.header>
 
         <div className="flex flex-col gap-10 lg:gap-20">

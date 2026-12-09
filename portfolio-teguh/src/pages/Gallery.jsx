@@ -225,19 +225,13 @@ export default function Gallery() {
         <span>Back to Gallery</span>
       </Link>
 
-      <div className="mx-auto flex max-w-[1120px] flex-col gap-12 px-6 pb-28 pt-28 sm:px-8 lg:gap-20 lg:pb-[140px] lg:pt-[152px]">
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-8 px-6 pb-28 pt-24 sm:px-8 lg:gap-10 lg:pb-[140px] lg:pt-28">
         {/* Header */}
-        <motion.header {...fadeUp()} className="flex flex-wrap items-end justify-between gap-6">
-          <div className="flex flex-col gap-4 lg:gap-5">
-            <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[#4e7a8c] dark:text-[#8fb3c2]">
-              Gallery
-            </span>
-            <h1 className="text-[40px] font-bold leading-[1.05] tracking-[-0.04em] sm:text-5xl lg:text-[60px]">
+        <motion.header {...fadeUp()} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div>
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.035em] sm:text-4xl lg:text-[44px]">
               Moments <span className="text-[#9aa0a6]">&amp; memories.</span>
             </h1>
-            <p className="max-w-[520px] text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Dokumentasi dan momen dari tempat yang pernah saya kunjungi.
-            </p>
           </div>
           <span className="text-sm text-[#80868b]">{gallery.length} foto</span>
         </motion.header>
