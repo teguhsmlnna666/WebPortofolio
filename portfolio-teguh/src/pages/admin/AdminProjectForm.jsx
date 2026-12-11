@@ -1,20 +1,25 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Save } from "lucide-react";
-import AdminLayout from "../../components/admin/AdminLayout";
-import { btnOutline, btnPrimary, card, CategoryChip, ErrorNote, inputBox, inputPill, Spinner } from "../../components/admin/ui";
-import { CoverField, EditorTopBar, Field, SectionCard, StatusSegment, titleInput } from "../../components/admin/editor";
+import { useNavigate, useParams } from "react-router-dom";
+import { ErrorNote } from "../../components/admin/ui";
+import {
+  DescriptionField,
+  EditorDivider,
+  FocusEditorPlaceholder,
+  FocusEditorShell,
+  SaveButton,
+  SettingsCover,
+  SettingsField,
+  SettingsSelect,
+  SettingsStatus,
+  TitleField,
+  settingsInput,
+} from "../../components/admin/editor";
 import { PROJECT_CATEGORIES } from "../../components/admin/admin-data";
-import MorphSelect, {
-  MorphSelectContent,
-  MorphSelectItem,
-  MorphSelectTrigger,
-  MorphSelectValue,
-} from "../../components/ui/select-morph";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
 
+// Form project versi 2: pola editor laporan (kolom utama + panel Pengaturan), tanpa sidebar.
 function AdminProjectForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -32,6 +37,7 @@ function AdminProjectForm() {
 
   const [coverPreview, setCoverPreview] = useState("");
   const [coverFile, setCoverFile] = useState(null);
+  const [dirty, setDirty] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -397,180 +403,164 @@ function AdminProjectForm() {
 
   const setField = (name, value) => handleChange({ target: { name, value } });
 
+  // Tanda "belum disimpan" untuk status di top bar (logika simpan tidak berubah).
+  const change = (event) => {
+    setDirty(true);
+    handleChange(event);
+  };
+  const changeField = (name, value) => {
+    setDirty(true);
+    setField(name, value);
+  };
+
   const techList = form.tech_stack
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
 
-  const breadcrumb = isEdit ? "Edit project" : "Tambah project";
-
-  if (loading) {
+  if (loading || (isEdit && error && !form.title)) {
     return (
-      <AdminLayout active="projects" breadcrumb={breadcrumb}>
-        <Spinner label="Memuat project…" />
-      </AdminLayout>
+      <FocusEditorPlaceholder backTo="/admin/projects" backLabel="Project" error={loading ? "" : error} label="Memuat project" />
     );
   }
 
-  if (isEdit && error && !form.title) {
-    return (
-      <AdminLayout active="projects" breadcrumb={breadcrumb}>
-        <div className={`${card} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-8 text-center`}>
-          <ErrorNote>{error}</ErrorNote>
-          <Link to="/admin/projects" className={btnPrimary}>
-            <ArrowLeft size={16} />
-            Kembali ke Projects
-          </Link>
-        </div>
-      </AdminLayout>
-    );
-  }
+  const status = saving
+    ? "Menyimpan…"
+    : success
+      ? success
+      : dirty
+        ? "Perubahan belum disimpan"
+        : isEdit
+          ? "Semua perubahan tersimpan"
+          : "Belum disimpan";
+
+  const settings = (
+    <>
+      <SettingsStatus value={form.status} onChange={(value) => changeField("status", value)} />
+
+      <SettingsField label="Kategori" htmlFor="category">
+        <SettingsSelect id="category" name="category" value={form.category} onChange={change}>
+          {PROJECT_CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </SettingsSelect>
+      </SettingsField>
+
+      <SettingsCover
+        preview={coverPreview}
+        pendingFile={coverFile}
+        uploading={uploadingCover}
+        onPick={(event) => {
+          setDirty(true);
+          handleCoverChange(event);
+        }}
+        onUpload={handleUploadCover}
+        onRemove={() => {
+          setDirty(true);
+          handleRemoveCover();
+        }}
+      />
+    </>
+  );
 
   return (
-    <AdminLayout active="projects" breadcrumb={breadcrumb}>
-      <EditorTopBar
-        backTo="/admin/projects"
-        backLabel="Kembali ke Projects"
-        crumb={isEdit ? "Projects / Edit" : "Projects / Baru"}
-        title={form.title || (isEdit ? "Tanpa judul" : "Project baru")}
-      >
-        <Link to="/admin/projects" className={`${btnOutline} h-10 px-4`}>
-          Batal
-        </Link>
-        <button type="submit" form="project-form" disabled={saving || uploadingCover} className={`${btnPrimary} h-10`}>
-          <Save size={16} />
-          {saving ? "Menyimpan..." : isEdit ? "Simpan perubahan" : "Tambah project"}
-        </button>
-      </EditorTopBar>
-
+    <FocusEditorShell
+      backTo="/admin/projects"
+      backLabel="Project"
+      status={status}
+      saveButton={
+        <SaveButton
+          type="submit"
+          form="project-form"
+          saving={saving}
+          disabled={uploadingCover}
+          label={isEdit ? "Simpan" : "Tambah project"}
+        />
+      }
+      settings={settings}
+    >
       {error && <ErrorNote>{error}</ErrorNote>}
 
-      {success && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-2xl bg-[#e6f4ea] px-4 py-3 text-sm font-medium text-[#137333] dark:bg-[#81c995]/15 dark:text-[#81c995]"
-        >
-          <Check size={16} />
-          {success}
-        </div>
-      )}
+      <form id="project-form" onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
+        <TitleField
+          name="title"
+          value={form.title}
+          onChange={(value) => changeField("title", value)}
+          placeholder="Nama project"
+          autoFocus={!isEdit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
+        />
+        <DescriptionField
+          value={form.description}
+          onChange={(value) => changeField("description", value)}
+          placeholder="Jelaskan project secara singkat…"
+        />
+        <EditorDivider />
 
-      <form id="project-form" onSubmit={handleSubmit} className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        {/* Kolom utama */}
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <SectionCard>
-            <Field label="Judul" htmlFor="title">
+        <section aria-labelledby="project-tech" className="flex flex-col gap-5">
+          <h2 id="project-tech" className="text-[15px] font-semibold">
+            Teknologi & tautan
+          </h2>
+
+          <SettingsField label="Tech stack" htmlFor="tech_stack">
+            <input
+              id="tech_stack"
+              name="tech_stack"
+              type="text"
+              value={form.tech_stack}
+              onChange={change}
+              placeholder="React, Laravel, Tailwind CSS"
+              aria-describedby="tech_stack-hint"
+              className={settingsInput}
+            />
+            <span id="tech_stack-hint" className="text-xs text-[#9aa0a6]">
+              Pisahkan setiap teknologi dengan koma.
+            </span>
+          </SettingsField>
+          {techList.length > 0 && (
+            <ul className="-mt-2 flex flex-wrap gap-1.5" aria-label="Pratinjau tech stack">
+              {techList.map((tech, index) => (
+                <li
+                  key={`${tech}-${index}`}
+                  className="rounded-full bg-[#f1f3f4] px-3 py-1 text-[13px] text-sidebar-foreground dark:bg-white/[0.08]"
+                >
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <SettingsField label="GitHub URL" htmlFor="github_url">
               <input
-                id="title"
-                name="title"
-                type="text"
-                value={form.title}
-                onChange={handleChange}
-                placeholder="Contoh: Expense Tracker"
-                className={titleInput}
+                id="github_url"
+                name="github_url"
+                type="url"
+                value={form.github_url}
+                onChange={change}
+                placeholder="https://github.com/username/project"
+                className={settingsInput}
               />
-            </Field>
-            <Field label="Deskripsi" htmlFor="description">
-              <textarea
-                id="description"
-                name="description"
-                rows={5}
-                value={form.description}
-                onChange={handleChange}
-                placeholder="Jelaskan project secara singkat..."
-                className={`${inputBox} resize-y leading-6`}
-              />
-            </Field>
-          </SectionCard>
-
-          <SectionCard title="Teknologi & tautan">
-            <Field label="Tech stack" htmlFor="tech_stack" hint="Pisahkan setiap teknologi menggunakan koma.">
+            </SettingsField>
+            <SettingsField label="Demo URL" htmlFor="demo_url">
               <input
-                id="tech_stack"
-                name="tech_stack"
-                type="text"
-                value={form.tech_stack}
-                onChange={handleChange}
-                placeholder="React, Laravel, Tailwind CSS"
-                className={inputPill}
+                id="demo_url"
+                name="demo_url"
+                type="url"
+                value={form.demo_url}
+                onChange={change}
+                placeholder="https://example.com"
+                className={settingsInput}
               />
-            </Field>
-            {techList.length > 0 && (
-              <div className="flex flex-wrap gap-1.5" aria-label="Pratinjau tech stack">
-                {techList.map((tech, index) => (
-                  <CategoryChip key={`${tech}-${index}`} tone="surface">
-                    {tech}
-                  </CategoryChip>
-                ))}
-              </div>
-            )}
-            <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="GitHub URL" htmlFor="github_url">
-                <input
-                  id="github_url"
-                  name="github_url"
-                  type="url"
-                  value={form.github_url}
-                  onChange={handleChange}
-                  placeholder="https://github.com/username/project"
-                  className={inputPill}
-                />
-              </Field>
-              <Field label="Demo URL" htmlFor="demo_url">
-                <input
-                  id="demo_url"
-                  name="demo_url"
-                  type="url"
-                  value={form.demo_url}
-                  onChange={handleChange}
-                  placeholder="https://example.com"
-                  className={inputPill}
-                />
-              </Field>
-            </div>
-          </SectionCard>
-        </div>
-
-        {/* Kolom samping */}
-        <aside className="flex w-full flex-col gap-4 xl:sticky xl:top-[84px] xl:w-[340px] xl:shrink-0">
-          <StatusSegment value={form.status} onChange={(value) => setField("status", value)} />
-
-          <SectionCard title="Detail">
-            <Field label="Kategori" htmlFor="category">
-              <MorphSelect
-                id="category"
-                value={form.category}
-                onValueChange={(value) => setField("category", value)}
-                triggerRadius={22}
-                panelRadius={18}
-                className="w-full"
-              >
-                <MorphSelectTrigger className="h-11 py-0 px-4">
-                  <MorphSelectValue placeholder="Pilih kategori" />
-                </MorphSelectTrigger>
-                <MorphSelectContent>
-                  {PROJECT_CATEGORIES.map((category) => (
-                    <MorphSelectItem key={category} value={category}>
-                      {category}
-                    </MorphSelectItem>
-                  ))}
-                </MorphSelectContent>
-              </MorphSelect>
-            </Field>
-          </SectionCard>
-
-          <CoverField
-            preview={coverPreview}
-            pendingFile={coverFile}
-            saved={Boolean(form.cover_image)}
-            uploading={uploadingCover}
-            onPick={handleCoverChange}
-            onUpload={handleUploadCover}
-            onRemove={handleRemoveCover}
-          />
-        </aside>
+            </SettingsField>
+          </div>
+        </section>
       </form>
-    </AdminLayout>
+    </FocusEditorShell>
   );
 }
 

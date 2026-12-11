@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 
 import ReportBlockEditor from "../../components/admin/ReportBlockEditor";
 import Toast from "../../components/ui/Toast";
@@ -9,6 +8,7 @@ import { ErrorNote } from "../../components/admin/ui";
 import {
   DescriptionField,
   EditorDivider,
+  FocusEditorPlaceholder,
   FocusEditorShell,
   SaveButton,
   SettingsAdvanced,
@@ -320,26 +320,7 @@ export default function AdminReportEdit() {
         : "Semua perubahan tersimpan";
 
   if ((loading && !report) || (error && !report)) {
-    return (
-      <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <header className="flex h-[68px] items-center border-b border-[#f1f3f4] px-4 dark:border-sidebar-border sm:px-7">
-          <Link to="/admin/reports" className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft size={18} aria-hidden="true" />
-            Laporan
-          </Link>
-        </header>
-        <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-4 px-5 pt-16">
-          {error ? (
-            <ErrorNote>{error}</ErrorNote>
-          ) : (
-            <div role="status" aria-label="Memuat laporan" className="flex flex-col gap-4">
-              <span className="h-10 w-3/4 animate-pulse rounded-xl bg-[#f1f3f4] dark:bg-white/[0.06]" />
-              <span className="h-5 w-1/2 animate-pulse rounded-full bg-[#f1f3f4] dark:bg-white/[0.06]" />
-            </div>
-          )}
-        </main>
-      </div>
-    );
+    return <FocusEditorPlaceholder backTo="/admin/reports" backLabel="Laporan" error={error} label="Memuat laporan" />;
   }
 
   const settings = (
