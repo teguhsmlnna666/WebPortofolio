@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+import { Eye, Image as ImageIcon, LayoutGrid, List, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+import { coverUrl, SORT_OPTIONS } from "./admin-data";
+import MorphSelect, {
+  MorphSelectContent,
+  MorphSelectItem,
+  MorphSelectTrigger,
+  MorphSelectValue,
+} from "../ui/select-morph";
 
 /*
  * Potongan daftar admin versi 2 (design-ref/admin/Reports.dc.html, Projects.dc.html).
@@ -188,6 +195,223 @@ export function ListSkeleton({ rows = 5, thumb = false }) {
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/*
+ * =============================================================
+ * Koleksi (Reports / Projects): dropdown filter & urutan, tombol grid/list,
+ * cover dengan placeholder, dan kartu grid bergaya halaman utama.
+ * =============================================================
+ */
+
+// Dropdown berlabel ("Kategori: Semua") dengan gaya pil MorphSelect seperti versi sebelumnya.
+export function PillSelect({ label, value, onChange, options, className = "" }) {
+  const prefix = <span className="mr-1 text-muted-foreground">{label}:</span>;
+  return (
+    <MorphSelect value={value} onValueChange={onChange} triggerRadius={20} panelRadius={18} className={className}>
+      <MorphSelectTrigger aria-label={label} prefix={prefix} className="h-10 py-0">
+        <MorphSelectValue className="font-medium" />
+      </MorphSelectTrigger>
+      <MorphSelectContent prefix={prefix}>
+        {options.map(([key, text]) => (
+          <MorphSelectItem key={key} value={key}>
+            {text}
+          </MorphSelectItem>
+        ))}
+      </MorphSelectContent>
+    </MorphSelect>
+  );
+}
+
+export function ViewToggle({ value, onChange }) {
+  return (
+    <div role="group" aria-label="Tampilan" className="flex shrink-0 gap-1 rounded-full border border-sidebar-border bg-background p-1">
+      {[
+        ["grid", LayoutGrid, "Tampilan grid"],
+        ["list", List, "Tampilan list"],
+      ].map(([key, Icon, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+          className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+            value === key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+          }`}
+        >
+          <Icon size={16} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Cover: gambar, atau placeholder biru muda bila kosong / gagal dimuat.
+export function CoverImage({ path, iconSize = 20, className = "" }) {
+  const src = coverUrl(path);
+  const [failed, setFailed] = useState("");
+
+  if (!src || failed === src) {
+    return (
+      <span className={`flex h-full w-full items-center justify-center bg-card text-[#4e7a8c] dark:bg-white/[0.05] dark:text-muted-foreground ${className}`}>
+        <ImageIcon size={iconSize} strokeWidth={1.5} aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      onError={() => setFailed(src)}
+      className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${className}`}
+    />
+  );
+}
+
+// Thumbnail kecil untuk baris list.
+export function ListThumb({ path }) {
+  return (
+    <span className="h-[60px] w-[96px] shrink-0 overflow-hidden rounded-xl">
+      <CoverImage path={path} iconSize={18} />
+    </span>
+  );
+}
+
+// Chip kategori biru dan penanda status (gaya halaman utama).
+export function CategoryTag({ children }) {
+  return (
+    <span className="inline-flex shrink-0 rounded-full bg-[#e8f0fe] px-2.5 py-[3px] text-xs font-semibold text-[#1967d2] dark:bg-sidebar-accent dark:text-sidebar-primary">
+      {children}
+    </span>
+  );
+}
+
+export function StatusTag({ status }) {
+  const published = status === "published";
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-[3px] text-xs font-semibold ${
+        published
+          ? "bg-[#e6f4ea] text-[#137333] dark:bg-[#81c995]/15 dark:text-[#81c995]"
+          : "bg-[#f1f3f4] text-[#5f6368] dark:bg-white/10 dark:text-[#9aa0a6]"
+      }`}
+    >
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${published ? "bg-[#1e8e3e] dark:bg-[#81c995]" : "bg-[#9aa0a6]"}`} />
+      {published ? "Published" : "Draft"}
+    </span>
+  );
+}
+
+/*
+ * Kartu grid: cover 16:10 + kategori & status, judul, deskripsi singkat, aksi di bawah.
+ * props: name, title, eyebrow (mis. "Pekan 9"), description, cover, category, status, editTo, viewHref, onDelete
+ */
+export function AdminGridCard({ name, title, eyebrow, description, cover, category, status, editTo, viewHref, onDelete }) {
+  return (
+    <article className="group flex flex-col gap-3 rounded-[22px] bg-[#f6f8f9] p-3 pb-4 transition-colors hover:bg-[#eef1f3] dark:bg-card dark:hover:bg-[#252628]">
+      <Link to={editTo} className="relative block aspect-[16/10] overflow-hidden rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary">
+        <CoverImage path={cover} iconSize={26} />
+        <span className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+          {category && (
+            <span className="rounded-full bg-background/90 px-2.5 py-[3px] text-xs font-semibold text-[#1967d2] backdrop-blur dark:text-sidebar-primary">
+              {category}
+            </span>
+          )}
+        </span>
+      </Link>
+      <div className="flex flex-1 flex-col gap-1.5 px-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] tabular-nums text-[#80868b]">{eyebrow}</span>
+          <StatusTag status={status} />
+        </div>
+        <Link to={editTo} className="line-clamp-2 text-[17px] font-semibold leading-snug tracking-[-0.01em] transition-colors hover:text-sidebar-primary">
+          {title}
+        </Link>
+        {description && <p className="line-clamp-2 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      <div className="mt-auto flex items-center gap-1 px-1">
+        <Link
+          to={editTo}
+          className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-background dark:hover:bg-white/[0.08]"
+        >
+          <Pencil size={15} aria-hidden="true" /> Edit
+        </Link>
+        {viewHref && (
+          <a
+            href={viewHref}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Lihat ${name} di situs`}
+            title="Lihat di situs"
+            className={`${actionButton} text-muted-foreground hover:bg-background`}
+          >
+            <Eye size={16} />
+          </a>
+        )}
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Hapus ${name}`}
+          title="Hapus"
+          className={`${actionButton} text-destructive hover:bg-background`}
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function GridSkeleton({ items = 6 }) {
+  return (
+    <div role="status" aria-label="Memuat" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: items }, (_, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-[22px] bg-[#f6f8f9] p-3 pb-5 dark:bg-card">
+          <span className="aspect-[16/10] animate-pulse rounded-[14px] bg-[#eceef1] dark:bg-white/[0.06]" />
+          <span className="mx-2 h-4 w-2/3 animate-pulse rounded-full bg-[#eceef1] dark:bg-white/[0.06]" />
+          <span className="mx-2 h-3 w-1/3 animate-pulse rounded-full bg-[#eceef1] dark:bg-white/[0.06]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/*
+ * Toolbar koleksi: dropdown kategori + urutan, pencarian, tombol grid/list.
+ */
+export function CollectionToolbar({ categories, category, onCategory, sort, onSort, query, onQuery, searchLabel, view, onView }) {
+  return (
+    <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
+      <div className="flex gap-2.5">
+        <PillSelect
+          label="Kategori"
+          value={category}
+          onChange={onCategory}
+          options={[["all", "Semua"], ...categories.map((name) => [name, name])]}
+          className="w-[calc(50%-5px)] md:w-[190px]"
+        />
+        <PillSelect label="Urutkan" value={sort} onChange={onSort} options={SORT_OPTIONS} className="w-[calc(50%-5px)] md:w-[200px]" />
+      </div>
+      <div className="flex gap-2.5 md:ml-auto">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-sidebar-border bg-background px-3.5 text-muted-foreground transition-colors focus-within:border-sidebar-primary md:w-[260px] md:flex-none">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label={searchLabel}
+            placeholder={searchLabel}
+            value={query}
+            onChange={(event) => onQuery(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-[#9aa0a6]"
+          />
+        </label>
+        <ViewToggle value={view} onChange={onView} />
+      </div>
     </div>
   );
 }

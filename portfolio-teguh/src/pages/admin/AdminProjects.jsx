@@ -1,39 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ImageIcon, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { ErrorNote, btnPrimary } from "../../components/admin/ui";
-import { AdminListRow, ListSkeleton, ShowMoreButton } from "../../components/admin/list";
+import {
+  AdminGridCard,
+  AdminListRow,
+  CollectionToolbar,
+  GridSkeleton,
+  ListSkeleton,
+  ListThumb,
+  ShowMoreButton,
+} from "../../components/admin/list";
+import { PROJECT_CATEGORIES, sortItems, useStoredView } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 
-// Desain: design-ref/admin/Projects.dc.html (versi 2).
+// Desain: design-ref/admin/Projects.dc.html (versi 2) + filter dropdown, urutan, dan tampilan grid/list
+// (sama seperti halaman Reports).
 
-// Thumbnail cover 88×60 radius 12; placeholder biru muda bila kosong / gagal dimuat.
-function Thumb({ project }) {
-  const [failed, setFailed] = useState(false);
-
-  return (
-    <span className="flex h-[60px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card text-[#4e7a8c] dark:text-muted-foreground">
-      {project.cover_image && !failed ? (
-        <img
-          src={`${STORAGE_URL}/${project.cover_image}`}
-          alt=""
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <ImageIcon size={20} strokeWidth={1.5} aria-hidden="true" />
-      )}
-    </span>
-  );
-}
+const categoryOrder = (name) => {
+  const index = PROJECT_CATEGORIES.indexOf(name);
+  return index === -1 ? PROJECT_CATEGORIES.length : index;
+};
 
 export default function AdminProjects() {
   const navigate = useNavigate();
@@ -43,6 +36,10 @@ export default function AdminProjects() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useStoredView("admin_projects_view");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   const token = localStorage.getItem("admin_token");
@@ -131,7 +128,30 @@ export default function AdminProjects() {
     }
   };
 
-  const rows = projects.slice(0, visible);
+  const categories = useMemo(() => {
+    const names = [...new Set(projects.map((project) => project.category).filter(Boolean))];
+    return names.sort((a, b) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "id"));
+  }, [projects]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matches = projects
+      .filter((project) => category === "all" || project.category === category)
+      .filter((project) => {
+        if (!q) return true;
+        const tech = (project.tech_stack || []).join(" ");
+        return `${project.title} ${project.description ?? ""} ${tech}`.toLowerCase().includes(q);
+      });
+    return sortItems(matches, sort);
+  }, [projects, category, query, sort]);
+
+  const rows = filtered.slice(0, visible);
+
+  // Kembali ke halaman pertama setiap filter berubah.
+  const withReset = (setter) => (value) => {
+    setter(value);
+    setVisible(PAGE_SIZE);
+  };
 
   return (
     <AdminLayout active="projects">
@@ -145,58 +165,87 @@ export default function AdminProjects() {
         onCancel={() => setConfirmDelete({ open: false, id: null })}
       />
 
-      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 lg:gap-10">
-        <header className="flex flex-wrap items-end justify-between gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Project</h1>
-            <span className="text-[15px] text-[#80868b]">
-              {loading ? "Memuat…" : `${projects.length} project · tampil di halaman Projects`}
-            </span>
-          </div>
-          <Link to="/admin/projects/create" className={`${btnPrimary} h-[46px] px-[22px] text-[15px]`}>
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Projects</h1>
+          <Link to="/admin/projects/create" className={`${btnPrimary} h-[44px] px-5 text-[15px]`}>
             <Plus size={16} aria-hidden="true" />
             Tambah project
           </Link>
         </header>
 
+        <CollectionToolbar
+          categories={categories}
+          category={category}
+          onCategory={withReset(setCategory)}
+          sort={sort}
+          onSort={withReset(setSort)}
+          query={query}
+          onQuery={withReset(setQuery)}
+          searchLabel="Cari project"
+          view={view}
+          onView={setView}
+        />
+
         {error && <ErrorNote>{error}</ErrorNote>}
 
-        <section aria-label="Daftar project" className="flex flex-col">
+        <section aria-label="Daftar project">
           {loading ? (
-            <ListSkeleton rows={4} thumb />
+            view === "grid" ? <GridSkeleton items={3} /> : <ListSkeleton rows={4} thumb />
           ) : rows.length === 0 ? (
-            <p className="py-10 text-center text-[15px] text-muted-foreground">Belum ada project.</p>
-          ) : (
-            rows.map((project) => {
-              const tech = (project.tech_stack || []).join(", ");
-              return (
-                <AdminListRow
+            <p className="py-10 text-center text-[15px] text-muted-foreground">
+              {projects.length ? "Tidak ada project yang cocok." : "Belum ada project."}
+            </p>
+          ) : view === "grid" ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((project) => (
+                <AdminGridCard
                   key={project.id}
-                  strong
                   name={project.title}
                   title={project.title}
-                  thumb={<Thumb project={project} />}
-                  meta={
-                    <>
-                      {[project.category || "Tanpa kategori", tech].filter(Boolean).join(" · ")}
-                      {project.status !== "published" && (
-                        <>
-                          {" · "}
-                          <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
-                          Draft
-                        </>
-                      )}
-                    </>
-                  }
+                  eyebrow={(project.tech_stack || []).slice(0, 3).join(" · ") || "Tanpa tech stack"}
+                  description={project.description}
+                  cover={project.cover_image}
+                  category={project.category}
+                  status={project.status}
                   editTo={`/admin/projects/${project.id}/edit`}
                   onDelete={() => handleDelete(project.id)}
                 />
-              );
-            })
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {rows.map((project) => {
+                const tech = (project.tech_stack || []).join(", ");
+                return (
+                  <AdminListRow
+                    key={project.id}
+                    strong
+                    name={project.title}
+                    title={project.title}
+                    thumb={<ListThumb path={project.cover_image} />}
+                    meta={
+                      <>
+                        {[project.category || "Tanpa kategori", tech].filter(Boolean).join(" · ")}
+                        {project.status !== "published" && (
+                          <>
+                            {" · "}
+                            <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
+                            Draft
+                          </>
+                        )}
+                      </>
+                    }
+                    editTo={`/admin/projects/${project.id}/edit`}
+                    onDelete={() => handleDelete(project.id)}
+                  />
+                );
+              })}
+            </div>
           )}
         </section>
 
-        {!loading && projects.length > visible && <ShowMoreButton onClick={() => setVisible((n) => n + PAGE_SIZE)} />}
+        {!loading && filtered.length > visible && <ShowMoreButton onClick={() => setVisible((n) => n + PAGE_SIZE)} />}
       </div>
     </AdminLayout>
   );

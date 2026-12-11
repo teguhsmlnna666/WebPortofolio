@@ -60,7 +60,7 @@ export default function AdminLayout({ active, actions, children }) {
 
       {/* Top bar (mobile/tablet) */}
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#f1f3f4] bg-background/90 px-5 backdrop-blur-md dark:border-sidebar-border lg:hidden">
-        <Link to="/admin" aria-label="teguhsmlnna — Beranda admin">
+        <Link to="/admin" aria-label="teguhsmlnna — Dashboard admin">
           <BrandLogo markClassName="h-6 w-6" textClassName="text-lg" />
         </Link>
         <button
@@ -94,7 +94,7 @@ export default function AdminLayout({ active, actions, children }) {
       />
 
       {/* Konten */}
-      <main className="flex min-w-0 flex-1 flex-col gap-7 px-5 pb-16 pt-8 sm:px-8 lg:px-16 lg:pb-16 lg:pt-24">
+      <main className="flex min-w-0 flex-1 flex-col gap-7 px-5 pb-16 pt-6 sm:px-8 lg:px-12 lg:pb-16 lg:pt-10">
         {actions && <div className="flex flex-wrap items-center justify-end gap-2.5">{actions}</div>}
         {children}
       </main>

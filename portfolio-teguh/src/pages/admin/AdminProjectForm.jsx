@@ -420,7 +420,7 @@ function AdminProjectForm() {
 
   if (loading || (isEdit && error && !form.title)) {
     return (
-      <FocusEditorPlaceholder backTo="/admin/projects" backLabel="Project" error={loading ? "" : error} label="Memuat project" />
+      <FocusEditorPlaceholder backTo="/admin/projects" backLabel="Projects" error={loading ? "" : error} label="Memuat project" />
     );
   }
 
@@ -468,7 +468,7 @@ function AdminProjectForm() {
   return (
     <FocusEditorShell
       backTo="/admin/projects"
-      backLabel="Project"
+      backLabel="Projects"
       status={status}
       saveButton={
         <SaveButton

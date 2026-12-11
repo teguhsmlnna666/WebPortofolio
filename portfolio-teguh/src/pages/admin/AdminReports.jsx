@@ -6,17 +6,21 @@ import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminLayout from "../../components/admin/AdminLayout";
 import { ErrorNote, btnPrimary } from "../../components/admin/ui";
-import { AdminListRow, ListSkeleton, PillFilter, SearchField, ShowMoreButton } from "../../components/admin/list";
-import { REPORT_CATEGORIES, reportListTitle, statusLabel, weekNumber } from "../../components/admin/admin-data";
+import {
+  AdminGridCard,
+  AdminListRow,
+  CollectionToolbar,
+  GridSkeleton,
+  ListSkeleton,
+  ListThumb,
+  ShowMoreButton,
+} from "../../components/admin/list";
+import { REPORT_CATEGORIES, reportCleanTitle, reportListTitle, sortItems, statusLabel, useStoredView, weekNumber } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 
-// Desain: design-ref/admin/Reports.dc.html (versi 2).
-// Urutan: pekan terbaru dulu, lalu yang terakhir dibuat.
-const byWeekDesc = (a, b) =>
-  (Number(weekNumber(b.week)) || 0) - (Number(weekNumber(a.week)) || 0) ||
-  new Date(b.created_at || 0) - new Date(a.created_at || 0);
+// Desain: design-ref/admin/Reports.dc.html (versi 2) + filter dropdown, urutan, dan tampilan grid/list.
 
 // Kategori yang punya data, urutan mengikuti REPORT_CATEGORIES lalu sisanya.
 const categoryOrder = (name) => {
@@ -36,6 +40,8 @@ export default function AdminReports() {
 
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState(() => searchParams.get("q") || "");
+  const [sort, setSort] = useState("newest");
+  const [view, setView] = useStoredView("admin_reports_view");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   const token = localStorage.getItem("admin_token");
@@ -129,19 +135,18 @@ export default function AdminReports() {
    * ============================================
    */
 
-  const pills = useMemo(() => {
+  const categories = useMemo(() => {
     const names = [...new Set(reports.map((report) => report.category).filter(Boolean))];
-    names.sort((a, b) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "id"));
-    return [{ value: "all", label: "Semua" }, ...names.map((name) => ({ value: name, label: name }))];
+    return names.sort((a, b) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "id"));
   }, [reports]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return reports
+    const matches = reports
       .filter((report) => category === "all" || report.category === category)
-      .filter((report) => !q || `${report.title} ${report.slug} ${report.description ?? ""}`.toLowerCase().includes(q))
-      .sort(byWeekDesc);
-  }, [reports, category, query]);
+      .filter((report) => !q || `${report.title} ${report.slug} ${report.description ?? ""}`.toLowerCase().includes(q));
+    return sortItems(matches, sort, reportCleanTitle);
+  }, [reports, category, query, sort]);
 
   const rows = filtered.slice(0, visible);
 
@@ -163,52 +168,78 @@ export default function AdminReports() {
         onCancel={() => setConfirmDelete({ open: false, id: null })}
       />
 
-      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 lg:gap-10">
-        <header className="flex flex-wrap items-end justify-between gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Laporan</h1>
-            <span className="text-[15px] text-[#80868b]">{loading ? "Memuat…" : `${reports.length} laporan`}</span>
-          </div>
-          <Link to="/admin/reports/new" className={`${btnPrimary} h-[46px] px-[22px] text-[15px]`}>
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Reports</h1>
+          <Link to="/admin/reports/new" className={`${btnPrimary} h-[44px] px-5 text-[15px]`}>
             <Plus size={16} aria-hidden="true" />
             Tulis laporan
           </Link>
         </header>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-5">
-          <PillFilter items={pills} value={category} onChange={withReset(setCategory)} label="Kategori" />
-          <SearchField value={query} onChange={withReset(setQuery)} label="Cari laporan" placeholder="Cari laporan" />
-        </div>
+        <CollectionToolbar
+          categories={categories}
+          category={category}
+          onCategory={withReset(setCategory)}
+          sort={sort}
+          onSort={withReset(setSort)}
+          query={query}
+          onQuery={withReset(setQuery)}
+          searchLabel="Cari laporan"
+          view={view}
+          onView={setView}
+        />
 
         {error && <ErrorNote>{error}</ErrorNote>}
 
-        <section aria-label="Daftar laporan" className="flex flex-col">
+        <section aria-label="Daftar laporan">
           {loading ? (
-            <ListSkeleton rows={6} />
+            view === "grid" ? <GridSkeleton /> : <ListSkeleton rows={6} thumb />
           ) : rows.length === 0 ? (
             <p className="py-10 text-center text-[15px] text-muted-foreground">
               {reports.length ? "Tidak ada laporan yang cocok." : "Belum ada laporan."}
             </p>
+          ) : view === "grid" ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((report) => (
+                <AdminGridCard
+                  key={report.id}
+                  name={report.title}
+                  title={reportCleanTitle(report)}
+                  eyebrow={report.week ? `Pekan ${weekNumber(report.week)}` : "Tanpa pekan"}
+                  description={report.description}
+                  cover={report.cover_image}
+                  category={report.category}
+                  status={report.status}
+                  editTo={`/admin/reports/${report.id}/edit`}
+                  viewHref={report.status === "published" ? `/reports/${report.slug}` : undefined}
+                  onDelete={() => handleDelete(report.id)}
+                />
+              ))}
+            </div>
           ) : (
-            rows.map((report) => (
-              <AdminListRow
-                key={report.id}
-                name={report.title}
-                title={reportListTitle(report)}
-                meta={
-                  <>
-                    {report.category || "Tanpa kategori"} ·{" "}
-                    {report.status !== "published" && (
-                      <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
-                    )}
-                    {statusLabel(report.status)}
-                  </>
-                }
-                editTo={`/admin/reports/${report.id}/edit`}
-                viewHref={report.status === "published" ? `/reports/${report.slug}` : undefined}
-                onDelete={() => handleDelete(report.id)}
-              />
-            ))
+            <div className="flex flex-col">
+              {rows.map((report) => (
+                <AdminListRow
+                  key={report.id}
+                  name={report.title}
+                  title={reportListTitle(report)}
+                  thumb={<ListThumb path={report.cover_image} />}
+                  meta={
+                    <>
+                      {report.category || "Tanpa kategori"} ·{" "}
+                      {report.status !== "published" && (
+                        <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
+                      )}
+                      {statusLabel(report.status)}
+                    </>
+                  }
+                  editTo={`/admin/reports/${report.id}/edit`}
+                  viewHref={report.status === "published" ? `/reports/${report.slug}` : undefined}
+                  onDelete={() => handleDelete(report.id)}
+                />
+              ))}
+            </div>
           )}
         </section>
 

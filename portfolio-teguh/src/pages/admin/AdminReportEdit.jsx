@@ -320,7 +320,7 @@ export default function AdminReportEdit() {
         : "Semua perubahan tersimpan";
 
   if ((loading && !report) || (error && !report)) {
-    return <FocusEditorPlaceholder backTo="/admin/reports" backLabel="Laporan" error={error} label="Memuat laporan" />;
+    return <FocusEditorPlaceholder backTo="/admin/reports" backLabel="Reports" error={error} label="Memuat laporan" />;
   }
 
   const settings = (
@@ -400,7 +400,7 @@ export default function AdminReportEdit() {
 
       <FocusEditorShell
         backTo="/admin/reports"
-        backLabel="Laporan"
+        backLabel="Reports"
         status={status}
         previewHref={report.slug && report.status === "published" ? `/reports/${report.slug}` : undefined}
         saveButton={<SaveButton onClick={handleSaveAll} saving={busy} disabled={uploadingCover} />}

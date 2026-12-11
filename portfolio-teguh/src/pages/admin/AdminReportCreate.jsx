@@ -241,7 +241,7 @@ export default function AdminReportCreate() {
 
       <FocusEditorShell
         backTo="/admin/reports"
-        backLabel="Laporan"
+        backLabel="Reports"
         status={loading ? "Menyimpan…" : "Belum disimpan"}
         saveButton={
           <SaveButton type="submit" form="report-create-form" saving={loading} disabled={uploadingCover} />

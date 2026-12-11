@@ -1,17 +1,17 @@
 import { Link } from "react-router-dom";
-import { FileText, Folder, Home, Image, LogOut, X } from "lucide-react";
+import { ArrowUpRight, FileText, Folder, Image, LayoutDashboard, LogOut, X } from "lucide-react";
 import ThemeToggle from "../layout/ThemeToggle";
 import BrandLogo from "../ui/BrandLogo";
 
 /*
  * Sidebar admin versi 2 (referensi: design-ref/admin/Sidebar.dc.html).
- * Lebar 240px, latar putih, garis kanan tipis; tanpa badge jumlah.
- * Warna lewat token index.css / warna yang disebut di BRIEF, dengan padanan .dark.
+ * Lebar 240px, latar #f8f9fa, menu aktif biru (#e8f0fe / #1967d2) seperti chip halaman utama.
+ * Tombol "Lihat situs utama" membuka situs tanpa logout.
  */
 const MENU = [
-  { key: "dashboard", label: "Beranda", to: "/admin", icon: Home },
-  { key: "reports", label: "Laporan", to: "/admin/reports", icon: FileText },
-  { key: "projects", label: "Project", to: "/admin/projects", icon: Folder },
+  { key: "dashboard", label: "Dashboard", to: "/admin", icon: LayoutDashboard },
+  { key: "reports", label: "Reports", to: "/admin/reports", icon: FileText },
+  { key: "projects", label: "Projects", to: "/admin/projects", icon: Folder },
   { key: "gallery", label: "Gallery", icon: Image, soon: true },
 ];
 
@@ -27,10 +27,10 @@ export default function AdminSidebar({ active, onLogout, onClose, themeKey, clas
   return (
     <aside
       {...rest}
-      className={`flex w-60 flex-col gap-10 border-r border-[#f1f3f4] bg-background px-5 pb-6 pt-8 text-foreground dark:border-sidebar-border ${className}`}
+      className={`flex w-60 flex-col gap-10 border-r border-[#eceef1] bg-[#f8f9fa] px-5 pb-6 pt-8 text-foreground dark:border-sidebar-border dark:bg-sidebar ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <Link to="/admin" onClick={onClose} aria-label="teguhsmlnna — Beranda admin" className="px-3">
+        <Link to="/admin" onClick={onClose} aria-label="teguhsmlnna — Dashboard admin" className="px-3">
           <BrandLogo markClassName="h-6 w-6" textClassName="text-lg" />
         </Link>
         {onClose && (
@@ -65,8 +65,8 @@ export default function AdminSidebar({ active, onLogout, onClose, themeKey, clas
               aria-current={on ? "page" : undefined}
               className={`${base} ${
                 on
-                  ? "bg-[#f1f3f4] font-semibold text-foreground dark:bg-white/[0.08]"
-                  : "font-medium text-muted-foreground hover:bg-[#f8f9fa] hover:text-foreground dark:hover:bg-white/[0.04]"
+                  ? "bg-[#e8f0fe] font-semibold text-[#1967d2] dark:bg-sidebar-accent dark:text-sidebar-primary"
+                  : "font-medium text-muted-foreground hover:bg-[#eef1f3] hover:text-foreground dark:hover:bg-white/[0.06]"
               }`}
             >
               {icon}
@@ -78,7 +78,19 @@ export default function AdminSidebar({ active, onLogout, onClose, themeKey, clas
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-3 pl-3 pr-1">
+      {/* Kembali ke situs utama tanpa logout (sesi admin tetap tersimpan). */}
+      <Link
+        to="/"
+        onClick={onClose}
+        className="group flex items-center gap-3 rounded-xl border border-[#dadce0] bg-background px-3 py-2.5 text-[14px] font-medium text-sidebar-foreground transition-colors hover:border-[#73b9ff] hover:text-[#1967d2] dark:border-sidebar-border dark:hover:border-sidebar-primary dark:hover:text-sidebar-primary"
+      >
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-card text-[#4e7a8c] transition-colors group-hover:text-[#1967d2] dark:text-sidebar-primary">
+          <ArrowUpRight size={16} strokeWidth={2} />
+        </span>
+        <span className="flex-1">Lihat situs utama</span>
+      </Link>
+
+      <div className="-mt-6 flex items-center gap-3 pl-3 pr-1">
         <span
           aria-hidden="true"
           className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-[13px] font-bold text-sidebar-accent-foreground"
