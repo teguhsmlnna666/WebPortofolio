@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { UserRound } from "lucide-react";
 
 /*
  * Avatar picker (adaptasi "Avatar Picker", tanpa shadcn).
- * - Avatar terpilih memenuhi seluruh piringan bulat dan berputar saat diganti.
+ * - Avatar terpilih memenuhi seluruh piringan bulat; saat diganti, foto lama memudar
+ *   dan foto baru muncul dengan zoom halus (crossfade, tanpa putaran).
  * - Kartu bergaya material kaca iOS: polos, tembus pandang, tanpa warna.
  *
  * avatars: [{ id, src?, alt, from?, to? }]
@@ -58,13 +59,11 @@ function AvatarFace({ avatar, index, iconClassName }) {
 
 export function AvatarPicker({ avatars, name, caption = "Pilih avatar", className = "" }) {
   const [selected, setSelected] = useState(0);
-  const [rotation, setRotation] = useState(0);
   const reduceMotion = useReducedMotion();
   const current = avatars[selected];
 
   const select = (index) => {
     if (index === selected) return;
-    setRotation((value) => value + 1080); // tiga putaran tiap ganti avatar
     setSelected(index);
   };
 
@@ -81,13 +80,18 @@ export function AvatarPicker({ avatars, name, caption = "Pilih avatar", classNam
             variants={discVariants}
             className="relative aspect-square w-[clamp(6.5rem,30vw,8.5rem)] max-lg:short:w-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-black/[0.04] shadow-[0_8px_24px_rgba(0,0,0,0.12)] sm:w-44 lg:w-[min(20rem,80%,calc(100svh-26rem))] dark:border-white/10 dark:bg-white/[0.06]"
           >
-            <motion.div
-              className="h-full w-full"
-              animate={{ rotate: reduceMotion ? 0 : rotation }}
-              transition={{ duration: 0.8, ease: [0.4, 0, 0.2, 1] }}
-            >
-              <AvatarFace avatar={current} index={selected} iconClassName="h-[42%] w-[42%]" />
-            </motion.div>
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={current.id}
+                className="absolute inset-0"
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.06 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0.2 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <AvatarFace avatar={current} index={selected} iconClassName="h-[42%] w-[42%]" />
+              </motion.div>
+            </AnimatePresence>
             <span className="sr-only">{current.alt}</span>
           </motion.div>
 

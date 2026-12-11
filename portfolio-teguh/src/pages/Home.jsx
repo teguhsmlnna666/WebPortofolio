@@ -26,12 +26,11 @@ import { setPageTitle } from "../lib/page-title";
 gsap.registerPlugin(ScrollTrigger);
 
 // Judul tab mengikuti section yang sedang dibaca ("teguhsmlnna - About", dst.).
-// Capabilities & Learning Journey termasuk bagian About.
+// Capabilities termasuk bagian About.
 const SECTION_TITLES = [
   ["home", "Home"],
   ["about", "About"],
   ["skills", "About"],
-  ["learning", "About"],
   ["projects", "Projects"],
   ["reports", "Reports"],
   ["gallery", "Gallery"],
@@ -89,30 +88,6 @@ const skills = [
     shortTitle: "Data & AI",
     tags: ["Python", "PyTorch", "Pandas", "PySpark"],
     shortTags: ["PyTorch", "Spark"],
-  },
-];
-
-// Figma 4:191 (desktop) / 9:354 (mobile). `short*` = teks versi mobile.
-const journey = [
-  {
-    year: "2024",
-    title: "Memulai Perjalanan Informatika",
-    description: "Mulai kuliah Informatika di Universitas Andalas dan membangun fondasi pemrograman.",
-    shortDescription: "Mulai kuliah di Universitas Andalas dan membangun fondasi pemrograman.",
-  },
-  {
-    year: "2025",
-    title: "Web & Mobile Development",
-    description: "Mengembangkan proyek web dan mulai mempelajari pengembangan aplikasi mobile dengan Flutter.",
-    shortDescription: "Proyek web dan mulai belajar aplikasi mobile dengan Flutter.",
-  },
-  {
-    year: "2026",
-    title: "Data, AI & Software Development",
-    shortTitle: "Data, AI & Software Dev",
-    description: "Memperluas ke data, machine learning, deep learning, big data, dan pengembangan software.",
-    shortDescription: "Data, machine learning, deep learning, big data, dan software.",
-    current: true,
   },
 ];
 
@@ -197,8 +172,6 @@ export default function Home() {
 
   const reportCount = reports.length;
   const latestReports = reports.slice(0, 5);
-  const reportCategories = [...new Set(reports.map((report) => report.category).filter(Boolean))];
-  const latestWeek = reports.reduce((max, report) => Math.max(max, Number(report.week) || 0), 0);
 
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -625,98 +598,6 @@ export default function Home() {
       </section>
 
       {/* =====================================================
-          LEARNING JOURNEY
-      ====================================================== */}
-      {/* Fit-to-screen: Figma 4:191 (desktop) / 9:354 (mobile) */}
-      <section
-        id="learning"
-        className="flex min-h-[calc(100svh-5rem)] items-center border-t border-sidebar-border px-6 pb-8 pt-6 short:pb-6 short:pt-4 lg:px-8 lg:py-14 lg:short:py-8"
-      >
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 short:gap-4 lg:gap-16 lg:short:gap-10">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.7 }}
-            className="flex flex-col items-start gap-3.5 lg:gap-5"
-          >
-            <SectionLabel number="03" title="Learning Journey" />
-            <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-[52px] lg:leading-[1.08]">
-              From learning <span className="text-primary">to building.</span>
-            </h2>
-          </motion.div>
-
-          {/* Timeline: rel vertikal di kiri (mobile/tablet), horizontal di atas kartu (desktop) */}
-          <ol className="flex flex-col lg:h-[min(377px,calc(100svh-5rem-19rem))] lg:min-h-[320px] lg:flex-row lg:gap-6">
-            {journey.map((item, index) => {
-              const isLast = index === journey.length - 1;
-
-              return (
-                <motion.li
-                  key={item.year}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className={`flex min-w-0 gap-4 lg:flex-1 lg:flex-col lg:gap-5 ${isLast ? "" : "pb-3.5 lg:pb-0"}`}
-                >
-                  {/* Rail: titik + garis */}
-                  <div aria-hidden="true" className="flex shrink-0 flex-col items-center lg:flex-row lg:gap-3">
-                    <span
-                      className={`size-3.5 shrink-0 rounded-full border-2 ${
-                        item.current
-                          ? "border-secondary bg-secondary dark:border-primary dark:bg-primary"
-                          : "border-border/20 bg-background dark:border-border"
-                      }`}
-                    />
-                    <span
-                      className={`w-0.5 flex-1 lg:h-0.5 lg:w-auto lg:bg-sidebar-border ${
-                        isLast ? "bg-transparent" : "bg-sidebar-border"
-                      }`}
-                    />
-                  </div>
-
-                  {/* Card */}
-                  <div
-                    className={`flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-[18px] border p-[18px] short:p-4 lg:gap-3.5 lg:rounded-3xl lg:p-8 ${
-                      item.current ? "border-border/20 bg-card" : "border-sidebar-border bg-background"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start lg:gap-3.5">
-                      <p
-                        className={`text-[30px] font-black tracking-[-0.02em] lg:text-[64px] lg:leading-none lg:tracking-[-0.03em] ${
-                          item.current ? "text-secondary dark:text-primary" : "text-primary"
-                        }`}
-                      >
-                        {item.year}
-                      </p>
-                      {item.current && <Chip label="Sekarang" />}
-                    </div>
-
-                    <h3 className="text-base font-bold md:text-lg lg:text-[22px]">
-                      {item.shortTitle ? (
-                        <>
-                          <span className="md:hidden">{item.shortTitle}</span>
-                          <span className="hidden md:inline">{item.title}</span>
-                        </>
-                      ) : (
-                        item.title
-                      )}
-                    </h3>
-
-                    <p className="text-[13px] leading-normal text-muted-foreground md:text-[15px] md:leading-[1.55]">
-                      <span className="md:hidden">{item.shortDescription}</span>
-                      <span className="hidden md:inline">{item.description}</span>
-                    </p>
-                  </div>
-                </motion.li>
-              );
-            })}
-          </ol>
-        </div>
-      </section>
-
-      {/* =====================================================
           PORTFOLIO
       ====================================================== */}
       {/* Fit-to-screen: Figma 5:107 (desktop) / 10:262 (mobile) */}
@@ -734,7 +615,7 @@ export default function Home() {
             className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10"
           >
             <div className="flex flex-col items-start gap-3.5 lg:gap-5">
-              <SectionLabel number="04" title="Selected Work" />
+              <SectionLabel number="03" title="Selected Work" />
               <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
                 Projects I&apos;ve <span className="text-primary">worked on.</span>
               </h2>
@@ -890,53 +771,21 @@ export default function Home() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ duration: 0.7 }}
-            className="flex flex-col items-start gap-[18px] lg:w-[420px] lg:shrink-0 lg:gap-6"
+            className="flex flex-col items-start gap-3.5 lg:w-[360px] lg:shrink-0 lg:gap-5"
           >
             <div className="flex flex-col items-start gap-3.5 lg:gap-6">
               <span className="md:hidden">
-                <SectionLabel number="05" title="Reports" />
+                <SectionLabel number="04" title="Reports" />
               </span>
               <span className="hidden md:block">
-                <SectionLabel number="05" title="Reports & Documentation" />
+                <SectionLabel number="04" title="Reports & Documentation" />
               </span>
               <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
                 Documenting the <span className="text-primary">learning process.</span>
               </h2>
             </div>
 
-            <p className="hidden max-w-[400px] text-[17px] leading-[1.55] text-muted-foreground md:block">
-              Kumpulan laporan dan dokumentasi praktikum dari setiap mata kuliah.
-            </p>
-
-            {/* Statistik: kartu di mobile, angka besar di desktop */}
-            <dl className="grid w-full grid-cols-3 gap-2.5 md:flex md:w-auto md:gap-8">
-              {[
-                { value: reportCount, label: "Laporan", short: "Laporan" },
-                { value: reportCategories.length, label: "Kategori", short: "Kategori" },
-                { value: latestWeek, label: "Pekan terakhir", short: "Pekan" },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex min-w-0 flex-col-reverse rounded-[14px] border border-sidebar-border px-3.5 py-2.5 md:gap-0.5 md:rounded-none md:border-0 md:p-0"
-                >
-                  <dt className="truncate text-xs font-medium text-muted-foreground md:text-[13px]">
-                    <span className="md:hidden">{stat.short}</span>
-                    <span className="hidden md:inline">{stat.label}</span>
-                  </dt>
-                  <dd className="text-[22px] font-black md:text-4xl">{reportsLoading || !stat.value ? "—" : stat.value}</dd>
-                </div>
-              ))}
-            </dl>
-
-            {reportCategories.length > 0 && (
-              <div className="hidden flex-wrap gap-1.5 md:flex">
-                {reportCategories.map((category) => (
-                  <Chip key={category} label={category} />
-                ))}
-              </div>
-            )}
-
-            <MotionButton to="/reports" label="View all reports" classes="hidden lg:inline-block" />
+            <MotionButton to="/reports" label="View all reports" classes="mt-2 hidden lg:inline-block" />
           </motion.div>
 
           {/* Laporan terbaru */}
@@ -1021,7 +870,7 @@ export default function Home() {
       >
         <div className="mx-auto grid w-full max-w-[1200px] gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-center lg:gap-14">
           <div data-reveal className="flex flex-col gap-3.5 lg:gap-5">
-            <SectionLabel number="06" title="Gallery" />
+            <SectionLabel number="05" title="Gallery" />
             <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:text-5xl lg:leading-[1.08]">
               Moments from <span className="text-primary">the journey.</span>
             </h2>
@@ -1046,7 +895,7 @@ export default function Home() {
       >
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-[18px] lg:flex-row lg:items-center lg:gap-20">
           <div data-reveal className="flex min-w-0 flex-1 flex-col gap-3.5 lg:gap-7 lg:[@media(max-height:820px)]:gap-5">
-            <SectionLabel number="07" title="Contact" />
+            <SectionLabel number="06" title="Contact" />
             <h2 className="text-[32px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[44px] lg:max-w-[520px] lg:text-[64px] lg:leading-[1.08] lg:[@media(max-height:820px)]:text-[56px]">
               Let&apos;s work <span className="text-primary">together.</span>
             </h2>
