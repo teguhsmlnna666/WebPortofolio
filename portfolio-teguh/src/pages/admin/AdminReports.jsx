@@ -1,56 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminLayout from "../../components/admin/AdminLayout";
-import MorphSelect, {
-  MorphSelectContent,
-  MorphSelectItem,
-  MorphSelectTrigger,
-  MorphSelectValue,
-} from "../../components/ui/select-morph";
-import {
-  CategoryChip,
-  ErrorNote,
-  FilterTabs,
-  PageHeader,
-  StatusBadge,
-  btnPrimary,
-  iconBtn,
-  iconBtnDanger,
-  iconBtnMuted,
-} from "../../components/admin/ui";
-import { REPORT_CATEGORIES, categoryTone, weekNumber } from "../../components/admin/admin-data";
+import { ErrorNote, btnPrimary } from "../../components/admin/ui";
+import { AdminListRow, ListSkeleton, PillFilter, SearchField, ShowMoreButton } from "../../components/admin/list";
+import { REPORT_CATEGORIES, reportListTitle, statusLabel, weekNumber } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const PAGE_SIZE = 8;
 
-const SORTS = {
-  week_desc: { label: "Pekan terbaru", fn: (a, b) => Number(weekNumber(b.week)) - Number(weekNumber(a.week)) },
-  week_asc: { label: "Pekan terlama", fn: (a, b) => Number(weekNumber(a.week)) - Number(weekNumber(b.week)) },
-  newest: { label: "Terakhir dibuat", fn: (a, b) => new Date(b.created_at) - new Date(a.created_at) },
-  title: { label: "Judul A–Z", fn: (a, b) => a.title.localeCompare(b.title, "id") },
-};
+// Desain: design-ref/admin/Reports.dc.html (versi 2).
+// Urutan: pekan terbaru dulu, lalu yang terakhir dibuat.
+const byWeekDesc = (a, b) =>
+  (Number(weekNumber(b.week)) || 0) - (Number(weekNumber(a.week)) || 0) ||
+  new Date(b.created_at || 0) - new Date(a.created_at || 0);
 
-// Dropdown berbentuk pil (Morph Select: trigger berubah menjadi panel)
-function PillSelect({ label, value, onChange, options, className }) {
-  return (
-    <MorphSelect value={value} onValueChange={onChange} triggerRadius={20} panelRadius={18} className={className}>
-      <MorphSelectTrigger aria-label={label} prefix={<span className="mr-1 text-muted-foreground">{label}:</span>} className="h-10 py-0">
-        <MorphSelectValue className="font-medium" />
-      </MorphSelectTrigger>
-      <MorphSelectContent prefix={<span className="mr-1 text-muted-foreground">{label}:</span>}>
-        {options.map(([key, text]) => (
-          <MorphSelectItem key={key} value={key}>
-            {text}
-          </MorphSelectItem>
-        ))}
-      </MorphSelectContent>
-    </MorphSelect>
-  );
-}
+// Kategori yang punya data, urutan mengikuti REPORT_CATEGORIES lalu sisanya.
+const categoryOrder = (name) => {
+  const index = REPORT_CATEGORIES.indexOf(name);
+  return index === -1 ? REPORT_CATEGORIES.length : index;
+};
 
 export default function AdminReports() {
   const navigate = useNavigate();
@@ -64,9 +36,7 @@ export default function AdminReports() {
 
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState(() => searchParams.get("q") || "");
-  const [status, setStatus] = useState("all");
-  const [sort, setSort] = useState("week_desc");
-  const [page, setPage] = useState(1);
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   const token = localStorage.getItem("admin_token");
 
@@ -155,245 +125,95 @@ export default function AdminReports() {
 
   /*
    * ============================================
-   * FILTER, CARI, URUTKAN, HALAMAN (sisi klien)
+   * FILTER & CARI (sisi klien)
    * ============================================
    */
 
-  const tabs = useMemo(
-    () => [
-      { value: "all", label: "Semua", count: reports.length },
-      ...REPORT_CATEGORIES.map((name) => ({
-        value: name,
-        label: name,
-        count: reports.filter((report) => report.category === name).length,
-      })),
-    ],
-    [reports],
-  );
+  const pills = useMemo(() => {
+    const names = [...new Set(reports.map((report) => report.category).filter(Boolean))];
+    names.sort((a, b) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "id"));
+    return [{ value: "all", label: "Semua" }, ...names.map((name) => ({ value: name, label: name }))];
+  }, [reports]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return reports
       .filter((report) => category === "all" || report.category === category)
-      .filter((report) => status === "all" || report.status === status)
-      .filter((report) => !q || `${report.title} ${report.slug}`.toLowerCase().includes(q))
-      .sort(SORTS[sort].fn);
-  }, [reports, category, status, query, sort]);
+      .filter((report) => !q || `${report.title} ${report.slug} ${report.description ?? ""}`.toLowerCase().includes(q))
+      .sort(byWeekDesc);
+  }, [reports, category, query]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount);
-  const rows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const rows = filtered.slice(0, visible);
 
-  // Kembali ke halaman 1 setiap filter berubah
+  // Kembali ke 8 item pertama setiap filter berubah.
   const withReset = (setter) => (value) => {
     setter(value);
-    setPage(1);
+    setVisible(PAGE_SIZE);
   };
 
-  const drafts = reports.filter((report) => report.status !== "published").length;
-  const subtitle = loading
-    ? "Memuat laporan…"
-    : `${reports.length} laporan praktikum · ${
-        drafts ? `${drafts} masih draft` : "semuanya sudah dipublikasikan"
-      }`;
-
   return (
-    <AdminLayout active="reports" breadcrumb="Reports">
+    <AdminLayout active="reports">
       <Toast message={toast?.message} type={toast?.type} onClose={closeToast} />
 
       <ConfirmDialog
         open={confirmDelete.open}
-        title="Hapus Laporan?"
+        title="Hapus laporan?"
         message="Yakin ingin menghapus laporan ini? Tindakan ini tidak dapat dibatalkan."
         onConfirm={confirmDeleteReport}
         onCancel={() => setConfirmDelete({ open: false, id: null })}
       />
 
-      <PageHeader
-        title="Reports"
-        subtitle={subtitle}
-        actions={
-          <Link to="/admin/reports/new" className={btnPrimary}>
-            <Plus size={16} />
-            Tambah laporan
-          </Link>
-        }
-      />
-
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="max-w-full overflow-x-auto">
-          <FilterTabs items={tabs} value={category} onChange={withReset(setCategory)} label="Filter kategori" />
-        </div>
-        <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
-          <label className="flex h-10 w-full items-center gap-2 rounded-full border border-border/35 bg-background px-3.5 text-muted-foreground focus-within:border-sidebar-primary sm:w-[260px]">
-            <Search size={16} />
-            <input
-              type="search"
-              aria-label="Cari laporan"
-              placeholder="Cari judul atau slug…"
-              value={query}
-              onChange={(event) => withReset(setQuery)(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-          <PillSelect
-            label="Status"
-            value={status}
-            onChange={withReset(setStatus)}
-            options={[
-              ["all", "Semua"],
-              ["published", "Published"],
-              ["draft", "Draft"],
-            ]}
-            className="w-[calc(50%-5px)] sm:w-[172px]"
-          />
-          <PillSelect
-            label="Urutkan"
-            value={sort}
-            onChange={withReset(setSort)}
-            options={Object.entries(SORTS).map(([key, { label }]) => [key, label])}
-            className="w-[calc(50%-5px)] sm:w-[220px]"
-          />
-        </div>
-      </div>
-
-      {error && <ErrorNote>{error}</ErrorNote>}
-
-      {/* Tabel */}
-      <section aria-label="Daftar laporan" className="overflow-hidden rounded-[20px] border border-border/25 bg-background">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#dcefff] text-left text-[#1f3a47] dark:bg-sidebar-accent dark:text-sidebar-accent-foreground">
-                <th className="w-[44%] px-5 py-3.5 text-xs font-bold tracking-[0.06em]">JUDUL</th>
-                <th className="px-3 py-3.5 text-xs font-bold tracking-[0.06em]">KATEGORI</th>
-                <th className="px-3 py-3.5 text-xs font-bold tracking-[0.06em]">PEKAN</th>
-                <th className="px-3 py-3.5 text-xs font-bold tracking-[0.06em]">STATUS</th>
-                <th className="px-5 py-3.5 text-right text-xs font-bold tracking-[0.06em]">AKSI</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-14 text-center text-muted-foreground">
-                    Memuat laporan…
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-14 text-center">
-                    <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                      <FileText size={28} strokeWidth={1.5} />
-                      <span>{reports.length ? "Tidak ada laporan yang cocok dengan filter." : "Belum ada laporan."}</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                rows.map((report) => (
-                  <tr key={report.id} className="border-t border-sidebar-border/70 transition-colors hover:bg-sidebar/60">
-                    <td className="px-5 py-3.5">
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <span className="font-semibold">{report.title}</span>
-                        <span className="truncate font-mono text-xs text-muted-foreground">/{report.slug}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      {report.category ? (
-                        <CategoryChip tone={categoryTone(report.category)}>{report.category}</CategoryChip>
-                      ) : (
-                        <span className="text-muted-foreground">–</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3.5 font-semibold text-sidebar-foreground">{weekNumber(report.week)}</td>
-                    <td className="px-3 py-3.5">
-                      <StatusBadge status={report.status} />
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex justify-end gap-1.5">
-                        <a
-                          href={`/reports/${report.slug}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Lihat ${report.title} di situs`}
-                          title="Lihat di situs"
-                          className={iconBtnMuted}
-                        >
-                          <Eye size={15} />
-                        </a>
-                        <Link
-                          to={`/admin/reports/${report.id}/edit`}
-                          aria-label={`Edit ${report.title}`}
-                          title="Edit"
-                          className={iconBtn}
-                        >
-                          <Pencil size={15} />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(report.id)}
-                          aria-label={`Hapus ${report.title}`}
-                          title="Hapus"
-                          className={iconBtnDanger}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {!loading && filtered.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sidebar-border px-5 py-3.5 text-[13px] text-muted-foreground">
-            <span>
-              Menampilkan {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} dari{" "}
-              {filtered.length} laporan
-            </span>
-            {pageCount > 1 && (
-              <div className="flex gap-1.5">
-                {currentPage > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setPage(currentPage - 1)}
-                    className="h-[34px] rounded-full border border-sidebar-border bg-background px-3.5 text-foreground transition hover:border-sidebar-primary/60"
-                  >
-                    Sebelumnya
-                  </button>
-                )}
-                {Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    onClick={() => setPage(number)}
-                    aria-current={number === currentPage ? "page" : undefined}
-                    className={`h-[34px] min-w-[34px] rounded-full px-2 transition ${
-                      number === currentPage
-                        ? "bg-foreground font-semibold text-background"
-                        : "border border-sidebar-border bg-background text-foreground hover:border-sidebar-primary/60"
-                    }`}
-                  >
-                    {number}
-                  </button>
-                ))}
-                {currentPage < pageCount && (
-                  <button
-                    type="button"
-                    onClick={() => setPage(currentPage + 1)}
-                    className="h-[34px] rounded-full border border-sidebar-border bg-background px-3.5 text-foreground transition hover:border-sidebar-primary/60"
-                  >
-                    Berikutnya
-                  </button>
-                )}
-              </div>
-            )}
+      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 lg:gap-10">
+        <header className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Laporan</h1>
+            <span className="text-[15px] text-[#80868b]">{loading ? "Memuat…" : `${reports.length} laporan`}</span>
           </div>
-        )}
-      </section>
+          <Link to="/admin/reports/new" className={`${btnPrimary} h-[46px] px-[22px] text-[15px]`}>
+            <Plus size={16} aria-hidden="true" />
+            Tulis laporan
+          </Link>
+        </header>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-5">
+          <PillFilter items={pills} value={category} onChange={withReset(setCategory)} label="Kategori" />
+          <SearchField value={query} onChange={withReset(setQuery)} label="Cari laporan" placeholder="Cari laporan" />
+        </div>
+
+        {error && <ErrorNote>{error}</ErrorNote>}
+
+        <section aria-label="Daftar laporan" className="flex flex-col">
+          {loading ? (
+            <ListSkeleton rows={6} />
+          ) : rows.length === 0 ? (
+            <p className="py-10 text-center text-[15px] text-muted-foreground">
+              {reports.length ? "Tidak ada laporan yang cocok." : "Belum ada laporan."}
+            </p>
+          ) : (
+            rows.map((report) => (
+              <AdminListRow
+                key={report.id}
+                name={report.title}
+                title={reportListTitle(report)}
+                meta={
+                  <>
+                    {report.category || "Tanpa kategori"} ·{" "}
+                    {report.status !== "published" && (
+                      <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
+                    )}
+                    {statusLabel(report.status)}
+                  </>
+                }
+                editTo={`/admin/reports/${report.id}/edit`}
+                viewHref={report.status === "published" ? `/reports/${report.slug}` : undefined}
+                onDelete={() => handleDelete(report.id)}
+              />
+            ))
+          )}
+        </section>
+
+        {!loading && filtered.length > visible && <ShowMoreButton onClick={() => setVisible((n) => n + PAGE_SIZE)} />}
+      </div>
     </AdminLayout>
   );
 }

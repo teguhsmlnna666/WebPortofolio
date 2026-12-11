@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Eye, MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
+
+/*
+ * Potongan daftar admin versi 2 (design-ref/admin/Reports.dc.html, Projects.dc.html).
+ * Aksi baris (Lihat, Edit, Hapus) muncul saat hover / fokus keyboard di perangkat ber-mouse;
+ * di layar sentuh aksi dibuka lewat menu "⋯".
+ */
+
+// Catatan: di Tailwind v4 `group-hover:` hanya berlaku di perangkat yang bisa hover (mouse/trackpad).
+// Fokus keyboard dibatasi dengan [@media(hover:hover)] agar ketukan di layar sentuh tidak memunculkan aksi.
+// Kelas harus ditulis utuh (bukan disusun dari variabel) supaya terbaca oleh Tailwind.
+
+const actionButton =
+  "flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[#f1f3f4] focus-visible:outline-2 focus-visible:outline-sidebar-primary dark:hover:bg-white/[0.08]";
+
+// Filter kategori berupa pil teks; aktif berlatar #f1f3f4.
+export function PillFilter({ items, value, onChange, label }) {
+  return (
+    <div role="group" aria-label={label} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+      {items.map((item) => {
+        const on = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(item.value)}
+            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm transition-colors ${
+              on
+                ? "bg-[#f1f3f4] font-semibold text-foreground dark:bg-white/[0.08]"
+                : "text-muted-foreground hover:bg-[#f8f9fa] hover:text-foreground dark:hover:bg-white/[0.04]"
+            }`}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Pencarian berlatar #f8f9fa tanpa border.
+export function SearchField({ value, onChange, label, placeholder }) {
+  return (
+    <label className="flex h-[42px] w-full items-center gap-2.5 rounded-full bg-[#f8f9fa] px-4 text-[#80868b] focus-within:ring-2 focus-within:ring-sidebar-primary/40 dark:bg-white/[0.04] sm:w-[280px]">
+      <Search size={16} aria-hidden="true" className="shrink-0" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-[#80868b]"
+      />
+    </label>
+  );
+}
+
+export function ShowMoreButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="h-[42px] self-center rounded-full border border-[#e6e8eb] bg-background px-5 text-sm text-sidebar-foreground transition-colors hover:border-[#dadce0] hover:bg-[#f8f9fa] dark:border-sidebar-border dark:hover:bg-white/[0.04]"
+    >
+      Tampilkan lebih banyak
+    </button>
+  );
+}
+
+// Menu "⋯" untuk layar sentuh.
+function RowMenu({ name, viewHref, editTo, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (event) => {
+      if (event.type === "keydown" ? event.key === "Escape" : !ref.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
+  const item =
+    "flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm transition-colors hover:bg-[#f8f9fa] dark:hover:bg-white/[0.06]";
+
+  return (
+    <div ref={ref} className="relative group-hover:hidden [@media(hover:hover)]:group-focus-within:hidden">
+      <button
+        type="button"
+        aria-label={`Opsi untuk ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className={`${actionButton} text-[#9aa0a6]`}
+      >
+        <MoreHorizontal size={18} />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-20 mt-1 flex w-48 flex-col rounded-[14px] border border-[#f1f3f4] bg-background p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.10)] dark:border-sidebar-border"
+        >
+          {viewHref && (
+            <a role="menuitem" href={viewHref} target="_blank" rel="noreferrer" className={item} onClick={() => setOpen(false)}>
+              <Eye size={16} className="text-muted-foreground" /> Lihat di situs
+            </a>
+          )}
+          <Link role="menuitem" to={editTo} className={item}>
+            <Pencil size={16} className="text-muted-foreground" /> Edit
+          </Link>
+          <button
+            role="menuitem"
+            type="button"
+            className={`${item} text-destructive`}
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+          >
+            <Trash2 size={16} /> Hapus
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/*
+ * Satu baris daftar: judul + meta (opsional thumbnail di kiri), aksi di kanan.
+ * props: name, title, meta (node), thumb (node, opsional), editTo, viewHref (opsional), onDelete
+ */
+export function AdminListRow({ name, title, meta, thumb, editTo, viewHref, onDelete }) {
+  return (
+    <div className="group -mx-4 flex items-center gap-4 rounded-2xl px-4 py-4 transition-colors focus-within:bg-[#f8f9fa] hover:bg-[#f8f9fa] dark:focus-within:bg-white/[0.04] dark:hover:bg-white/[0.04]">
+      <Link to={editTo} className="flex min-w-0 flex-1 items-center gap-4 outline-none">
+        {thumb}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate text-base font-medium">{title}</span>
+          <span className="truncate text-[13px] text-[#80868b]">{meta}</span>
+        </span>
+      </Link>
+
+      {/* Aksi saat hover / fokus (perangkat ber-mouse) */}
+      <div className="hidden items-center gap-1 group-hover:flex [@media(hover:hover)]:group-focus-within:flex">
+        {viewHref && (
+          <a
+            href={viewHref}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Lihat ${name} di situs`}
+            title="Lihat di situs"
+            className={`${actionButton} text-muted-foreground`}
+          >
+            <Eye size={17} />
+          </a>
+        )}
+        <Link to={editTo} aria-label={`Edit ${name}`} title="Edit" className={`${actionButton} text-foreground`}>
+          <Pencil size={17} />
+        </Link>
+        <button type="button" onClick={onDelete} aria-label={`Hapus ${name}`} title="Hapus" className={`${actionButton} text-destructive`}>
+          <Trash2 size={17} />
+        </button>
+      </div>
+
+      <RowMenu name={name} viewHref={viewHref} editTo={editTo} onDelete={onDelete} />
+    </div>
+  );
+}
+
+// Skeleton baris saat memuat.
+export function ListSkeleton({ rows = 5, thumb = false }) {
+  return (
+    <div role="status" aria-label="Memuat" className="flex flex-col">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 py-4">
+          {thumb && <span className="h-[60px] w-[88px] shrink-0 animate-pulse rounded-xl bg-[#f1f3f4] dark:bg-white/[0.06]" />}
+          <span className="flex flex-1 flex-col gap-2">
+            <span className="h-4 w-2/3 animate-pulse rounded-full bg-[#f1f3f4] dark:bg-white/[0.06]" />
+            <span className="h-3 w-1/4 animate-pulse rounded-full bg-[#f1f3f4] dark:bg-white/[0.06]" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
