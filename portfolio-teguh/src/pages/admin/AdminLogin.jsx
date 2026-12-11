@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import ThemeToggle from "../../components/layout/ThemeToggle";
+import BrandLogo from "../../components/ui/BrandLogo";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -75,8 +76,8 @@ export default function AdminLogin() {
 
       <form onSubmit={handleSubmit} className="flex w-full max-w-[360px] flex-col gap-7">
         <div className="flex flex-col items-center gap-5 text-center">
-          <Link to="/" aria-label="teguh. — ke situs" className="text-[28px] font-extrabold tracking-[-0.04em]">
-            teguh<span className="text-secondary dark:text-sidebar-primary">.</span>
+          <Link to="/" aria-label="teguhsmlnna — ke situs">
+            <BrandLogo markClassName="h-8 w-8" textClassName="text-2xl" />
           </Link>
           <div className="flex flex-col gap-2">
             <h1 className="text-[26px] font-bold tracking-[-0.02em]">Masuk ke admin</h1>

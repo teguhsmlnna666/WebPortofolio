@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { FileText, Folder, Home, Image, LogOut, X } from "lucide-react";
 import ThemeToggle from "../layout/ThemeToggle";
+import BrandLogo from "../ui/BrandLogo";
 
 /*
  * Sidebar admin versi 2 (referensi: design-ref/admin/Sidebar.dc.html).
@@ -29,8 +30,8 @@ export default function AdminSidebar({ active, onLogout, onClose, themeKey, clas
       className={`flex w-60 flex-col gap-10 border-r border-[#f1f3f4] bg-background px-5 pb-6 pt-8 text-foreground dark:border-sidebar-border ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <Link to="/admin" onClick={onClose} className="px-3 text-[22px] font-extrabold tracking-[-0.04em]">
-          teguh<span className="text-secondary dark:text-sidebar-primary">.</span>
+        <Link to="/admin" onClick={onClose} aria-label="teguhsmlnna — Beranda admin" className="px-3">
+          <BrandLogo markClassName="h-6 w-6" textClassName="text-lg" />
         </Link>
         {onClose && (
           <button type="button" aria-label="Tutup menu" onClick={onClose} className={`${iconButton} lg:hidden`}>

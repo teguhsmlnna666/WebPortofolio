@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Menu } from "lucide-react";
 import AdminSidebar from "./AdminSidebar";
+import BrandLogo from "../ui/BrandLogo";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -59,8 +60,8 @@ export default function AdminLayout({ active, actions, children }) {
 
       {/* Top bar (mobile/tablet) */}
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#f1f3f4] bg-background/90 px-5 backdrop-blur-md dark:border-sidebar-border lg:hidden">
-        <Link to="/admin" className="text-xl font-extrabold tracking-[-0.04em]">
-          teguh<span className="text-secondary dark:text-sidebar-primary">.</span>
+        <Link to="/admin" aria-label="teguhsmlnna — Beranda admin">
+          <BrandLogo markClassName="h-6 w-6" textClassName="text-lg" />
         </Link>
         <button
           type="button"
