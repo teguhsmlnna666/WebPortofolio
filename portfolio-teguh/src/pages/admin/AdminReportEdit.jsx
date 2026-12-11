@@ -1,13 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Eye, Save, Trash2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import ReportBlockEditor from "../../components/admin/ReportBlockEditor";
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import AdminLayout from "../../components/admin/AdminLayout";
-import { btnDanger, btnOutline, btnPrimary, card, ErrorNote, inputBox, inputPill, Spinner } from "../../components/admin/ui";
-import { CoverField, EditorTopBar, Field, SectionCard, StatusSegment, titleInput } from "../../components/admin/editor";
+import { ErrorNote } from "../../components/admin/ui";
+import {
+  DescriptionField,
+  EditorDivider,
+  FocusEditorShell,
+  SaveButton,
+  SettingsAdvanced,
+  SettingsCover,
+  SettingsField,
+  SettingsStatus,
+  TitleField,
+  settingsInput,
+} from "../../components/admin/editor";
 import { REPORT_CATEGORIES } from "../../components/admin/admin-data";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -15,6 +25,9 @@ const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
 
 const toCoverUrl = (path) => (path ? (path.startsWith("http") ? path : `${STORAGE_URL}/${path}`) : "");
 
+const timeLabel = (date) => date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+// Desain: design-ref/admin/ReportEditor.dc.html (versi 2), mode fokus tanpa sidebar.
 export default function AdminReportEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -33,6 +46,12 @@ export default function AdminReportEdit() {
   // Naik setiap data dimuat ulang, supaya editor blok memakai blok terbaru (ID dari server).
   const [revision, setRevision] = useState(0);
 
+  // Status simpan di top bar.
+  const [dirty, setDirty] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
+  const [savedAt, setSavedAt] = useState(null);
+  const blockEditorRef = useRef(null);
+
   const token = localStorage.getItem("admin_token");
 
   const showToast = (message, type = "success") => {
@@ -40,6 +59,7 @@ export default function AdminReportEdit() {
   };
 
   const closeToast = useCallback(() => setToast(null), []);
+  const markDirty = useCallback(() => setDirty(true), []);
 
   const fetchReport = useCallback(async () => {
     try {
@@ -92,10 +112,10 @@ export default function AdminReportEdit() {
 
   const refreshReport = async () => {
     await fetchReport();
-    showToast("Isi laporan berhasil disimpan.", "success");
   };
 
   const handleChange = (field, value) => {
+    setDirty(true);
     setReport((current) => ({
       ...current,
       [field]: value,
@@ -171,7 +191,7 @@ export default function AdminReportEdit() {
     }));
   };
 
-  const handleSave = async () => {
+  const handleSave = async ({ silent = false } = {}) => {
     setSaving(true);
     setError("");
 
@@ -209,10 +229,14 @@ export default function AdminReportEdit() {
 
       setCoverPreview(toCoverUrl(data.data.cover_image));
 
-      showToast("Laporan berhasil disimpan.", "success");
+      if (!silent) showToast("Laporan berhasil disimpan.", "success");
+
+      return true;
     } catch (err) {
       setError(err.message);
       showToast(err.message || "Gagal menyimpan perubahan laporan.", "error");
+
+      return false;
     } finally {
       setSaving(false);
     }
@@ -243,147 +267,180 @@ export default function AdminReportEdit() {
     }
   };
 
-  if (loading && !report) {
+  /*
+   * Satu tombol "Simpan": detail laporan (PUT /reports/{id}) lalu isi blok
+   * (alur simpan blok yang sama seperti tombol "Simpan konten" sebelumnya).
+   */
+  const handleSaveAll = async () => {
+    if (savingAll) return;
+    setSavingAll(true);
+
+    const detailSaved = await handleSave({ silent: true });
+    const blocksSaved = detailSaved ? await blockEditorRef.current?.save() : false;
+
+    if (detailSaved && blocksSaved !== false) {
+      setDirty(false);
+      setSavedAt(new Date());
+    }
+
+    setSavingAll(false);
+  };
+
+  // Ctrl/⌘ + S untuk menyimpan; peringatan saat menutup tab dengan perubahan belum disimpan.
+  const saveRef = useRef(handleSaveAll);
+  useEffect(() => {
+    saveRef.current = handleSaveAll;
+  });
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  const busy = saving || savingAll;
+  const status = busy
+    ? "Menyimpan…"
+    : dirty
+      ? "Perubahan belum disimpan"
+      : savedAt
+        ? `Tersimpan · ${timeLabel(savedAt)}`
+        : "Semua perubahan tersimpan";
+
+  if ((loading && !report) || (error && !report)) {
     return (
-      <AdminLayout active="reports" breadcrumb="Edit laporan">
-        <Spinner label="Memuat laporan…" />
-      </AdminLayout>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <header className="flex h-[68px] items-center border-b border-[#f1f3f4] px-4 dark:border-sidebar-border sm:px-7">
+          <Link to="/admin/reports" className="flex items-center gap-2.5 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft size={18} aria-hidden="true" />
+            Laporan
+          </Link>
+        </header>
+        <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col gap-4 px-5 pt-16">
+          {error ? (
+            <ErrorNote>{error}</ErrorNote>
+          ) : (
+            <div role="status" aria-label="Memuat laporan" className="flex flex-col gap-4">
+              <span className="h-10 w-3/4 animate-pulse rounded-xl bg-[#f1f3f4] dark:bg-white/[0.06]" />
+              <span className="h-5 w-1/2 animate-pulse rounded-full bg-[#f1f3f4] dark:bg-white/[0.06]" />
+            </div>
+          )}
+        </main>
+      </div>
     );
   }
 
-  if (error && !report) {
-    return (
-      <AdminLayout active="reports" breadcrumb="Edit laporan">
-        <div className={`${card} mx-auto flex w-full max-w-md flex-col items-center gap-4 p-8 text-center`}>
-          <ErrorNote>{error}</ErrorNote>
-          <Link to="/admin/reports" className={btnPrimary}>
-            <ArrowLeft size={16} />
-            Kembali ke Reports
-          </Link>
-        </div>
-      </AdminLayout>
-    );
-  }
+  const settings = (
+    <>
+      <SettingsStatus value={report.status} onChange={(value) => handleChange("status", value)} />
+
+      <div className="grid grid-cols-2 gap-3">
+        <SettingsField label="Kategori" htmlFor="report-category">
+          <input
+            id="report-category"
+            type="text"
+            list="report-categories"
+            value={report.category || ""}
+            onChange={(e) => handleChange("category", e.target.value)}
+            placeholder="Mobile"
+            className={settingsInput}
+          />
+        </SettingsField>
+        <SettingsField label="Pekan" htmlFor="report-week">
+          <input
+            id="report-week"
+            type="text"
+            inputMode="numeric"
+            value={report.week || ""}
+            onChange={(e) => handleChange("week", e.target.value)}
+            placeholder="1"
+            className={settingsInput}
+          />
+        </SettingsField>
+      </div>
+      <datalist id="report-categories">
+        {REPORT_CATEGORIES.map((category) => (
+          <option key={category} value={category} />
+        ))}
+      </datalist>
+
+      <SettingsCover
+        preview={coverPreview}
+        pendingFile={coverFile}
+        uploading={uploadingCover}
+        onPick={(event) => {
+          setDirty(true);
+          handleCoverChange(event);
+        }}
+        onUpload={handleUploadCover}
+        onRemove={() => {
+          setDirty(true);
+          handleRemoveCover();
+        }}
+      />
+
+      <SettingsAdvanced slug={report.slug} onSlugChange={(value) => handleChange("slug", value)} />
+
+      <div className="flex-1" />
+
+      <button
+        type="button"
+        onClick={() => setConfirmDelete(true)}
+        className="self-start text-sm text-destructive transition-colors hover:underline"
+      >
+        Hapus laporan
+      </button>
+    </>
+  );
 
   return (
-    <AdminLayout active="reports" breadcrumb="Edit laporan">
+    <>
       <Toast message={toast?.message} type={toast?.type} onClose={closeToast} />
 
       <ConfirmDialog
         open={confirmDelete}
-        title="Hapus Laporan?"
+        title="Hapus laporan?"
         message="Yakin ingin menghapus laporan ini? Tindakan ini tidak dapat dibatalkan."
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
       />
 
-      <EditorTopBar backTo="/admin/reports" backLabel="Kembali ke Reports" crumb="Reports / Edit" title={report.title || "Tanpa judul"}>
-        {report.slug && (
-          <a href={`/reports/${report.slug}`} target="_blank" rel="noreferrer" className={`${btnOutline} h-10 px-4`}>
-            <Eye size={16} />
-            Pratinjau
-          </a>
-        )}
-        <button type="button" onClick={handleSave} disabled={saving || uploadingCover} className={`${btnPrimary} h-10`}>
-          <Save size={16} />
-          {saving ? "Menyimpan..." : "Simpan perubahan"}
-        </button>
-      </EditorTopBar>
+      <FocusEditorShell
+        backTo="/admin/reports"
+        backLabel="Laporan"
+        status={status}
+        previewHref={report.slug && report.status === "published" ? `/reports/${report.slug}` : undefined}
+        saveButton={<SaveButton onClick={handleSaveAll} saving={busy} disabled={uploadingCover} />}
+        settings={settings}
+      >
+        {error && <ErrorNote>{error}</ErrorNote>}
 
-      {error && <ErrorNote>{error}</ErrorNote>}
+        <TitleField value={report.title || ""} onChange={(value) => handleChange("title", value)} />
+        <DescriptionField value={report.description || ""} onChange={(value) => handleChange("description", value)} />
+        <EditorDivider />
 
-      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
-        {/* Kolom utama */}
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <SectionCard>
-            <Field label="Judul" htmlFor="report-title">
-              <input
-                id="report-title"
-                type="text"
-                value={report.title || ""}
-                onChange={(e) => handleChange("title", e.target.value)}
-                placeholder="Judul laporan"
-                className={titleInput}
-              />
-            </Field>
-            <Field label="Deskripsi singkat" htmlFor="report-description">
-              <textarea
-                id="report-description"
-                rows={3}
-                value={report.description || ""}
-                onChange={(e) => handleChange("description", e.target.value)}
-                placeholder="Ringkasan 1–2 kalimat yang tampil di kartu laporan"
-                className={`${inputBox} resize-y leading-6`}
-              />
-            </Field>
-          </SectionCard>
-
-          <section className={`${card} p-5 sm:p-6`} aria-label="Konten laporan">
-            <ReportBlockEditor key={revision} reportId={report.id} initialBlocks={report.blocks} onSaved={refreshReport} />
-          </section>
-        </div>
-
-        {/* Kolom samping */}
-        <aside className="flex w-full flex-col gap-4 xl:sticky xl:top-[84px] xl:w-[340px] xl:shrink-0">
-          <StatusSegment value={report.status} onChange={(value) => handleChange("status", value)} />
-
-          <SectionCard title="Detail">
-            <Field label="Slug" htmlFor="report-slug">
-              <input
-                id="report-slug"
-                type="text"
-                value={report.slug || ""}
-                onChange={(e) => handleChange("slug", e.target.value)}
-                placeholder="praktikum-pekan-1"
-                className={`${inputPill} font-mono text-[13px]`}
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Kategori" htmlFor="report-category">
-                <input
-                  id="report-category"
-                  type="text"
-                  list="report-categories"
-                  value={report.category || ""}
-                  onChange={(e) => handleChange("category", e.target.value)}
-                  placeholder="Mobile"
-                  className={inputPill}
-                />
-              </Field>
-              <Field label="Pekan" htmlFor="report-week">
-                <input
-                  id="report-week"
-                  type="text"
-                  value={report.week || ""}
-                  onChange={(e) => handleChange("week", e.target.value)}
-                  placeholder="Pekan 1"
-                  className={inputPill}
-                />
-              </Field>
-            </div>
-            <datalist id="report-categories">
-              {REPORT_CATEGORIES.map((category) => (
-                <option key={category} value={category} />
-              ))}
-            </datalist>
-          </SectionCard>
-
-          <CoverField
-            preview={coverPreview}
-            pendingFile={coverFile}
-            saved={Boolean(report.cover_image)}
-            uploading={uploadingCover}
-            onPick={handleCoverChange}
-            onUpload={handleUploadCover}
-            onRemove={handleRemoveCover}
-          />
-
-          <button type="button" onClick={() => setConfirmDelete(true)} className={`${btnDanger} w-full`}>
-            <Trash2 size={16} />
-            Hapus laporan
-          </button>
-        </aside>
-      </div>
-    </AdminLayout>
+        <ReportBlockEditor
+          key={revision}
+          ref={blockEditorRef}
+          reportId={report.id}
+          initialBlocks={report.blocks}
+          onSaved={refreshReport}
+          onDirty={markDirty}
+          hideSaveBar
+        />
+      </FocusEditorShell>
+    </>
   );
 }
