@@ -135,15 +135,15 @@ function RowMenu({ name, viewHref, editTo, onDelete }) {
 
 /*
  * Satu baris daftar: judul + meta (opsional thumbnail di kiri), aksi di kanan.
- * props: name, title, meta (node), thumb (node, opsional), editTo, viewHref (opsional), onDelete
+ * props: name, title, meta (node), thumb (node, opsional), editTo, viewHref (opsional), onDelete, strong (judul 600)
  */
-export function AdminListRow({ name, title, meta, thumb, editTo, viewHref, onDelete }) {
+export function AdminListRow({ name, title, meta, thumb, editTo, viewHref, onDelete, strong = false }) {
   return (
     <div className="group -mx-4 flex items-center gap-4 rounded-2xl px-4 py-4 transition-colors focus-within:bg-[#f8f9fa] hover:bg-[#f8f9fa] dark:focus-within:bg-white/[0.04] dark:hover:bg-white/[0.04]">
       <Link to={editTo} className="flex min-w-0 flex-1 items-center gap-4 outline-none">
         {thumb}
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate text-base font-medium">{title}</span>
+          <span className={`truncate text-base ${strong ? "font-semibold" : "font-medium"}`}>{title}</span>
           <span className="truncate text-[13px] text-[#80868b]">{meta}</span>
         </span>
       </Link>

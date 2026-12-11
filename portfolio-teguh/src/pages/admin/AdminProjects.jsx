@@ -1,44 +1,36 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ImageIcon, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { ImageIcon, Plus } from "lucide-react";
 
 import Toast from "../../components/ui/Toast";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import AdminLayout from "../../components/admin/AdminLayout";
-import {
-  CategoryChip,
-  ErrorNote,
-  FilterTabs,
-  PageHeader,
-  Spinner,
-  StatusBadge,
-  btnPrimary,
-  card,
-  iconBtnDanger,
-} from "../../components/admin/ui";
-import { PROJECT_CATEGORIES } from "../../components/admin/admin-data";
+import { ErrorNote, btnPrimary } from "../../components/admin/ui";
+import { AdminListRow, ListSkeleton, ShowMoreButton } from "../../components/admin/list";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const STORAGE_URL = import.meta.env.VITE_STORAGE_URL;
+const PAGE_SIZE = 8;
 
-function Cover({ project }) {
+// Desain: design-ref/admin/Projects.dc.html (versi 2).
+
+// Thumbnail cover 88×60 radius 12; placeholder biru muda bila kosong / gagal dimuat.
+function Thumb({ project }) {
   const [failed, setFailed] = useState(false);
 
-  if (project.cover_image && !failed) {
-    return (
-      <img
-        src={`${STORAGE_URL}/${project.cover_image}`}
-        alt=""
-        loading="lazy"
-        onError={() => setFailed(true)}
-        className="h-full w-full object-cover"
-      />
-    );
-  }
-
   return (
-    <span className="flex h-full w-full items-center justify-center text-border dark:text-muted-foreground">
-      <ImageIcon size={34} strokeWidth={1.5} />
+    <span className="flex h-[60px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card text-[#4e7a8c] dark:text-muted-foreground">
+      {project.cover_image && !failed ? (
+        <img
+          src={`${STORAGE_URL}/${project.cover_image}`}
+          alt=""
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <ImageIcon size={20} strokeWidth={1.5} aria-hidden="true" />
+      )}
     </span>
   );
 }
@@ -51,8 +43,7 @@ export default function AdminProjects() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
-  const [category, setCategory] = useState("all");
-  const [view, setView] = useState("grid");
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   const token = localStorage.getItem("admin_token");
 
@@ -140,158 +131,73 @@ export default function AdminProjects() {
     }
   };
 
-  // Tab: Semua + kategori yang dipakai
-  const tabs = useMemo(() => {
-    const used = [...new Set([...PROJECT_CATEGORIES, ...projects.map((project) => project.category).filter(Boolean)])];
-    return [
-      { value: "all", label: "Semua", count: projects.length },
-      ...used
-        .map((name) => ({ value: name, label: name, count: projects.filter((project) => project.category === name).length }))
-        .filter((tab) => tab.count > 0),
-    ];
-  }, [projects]);
-
-  const visible = projects.filter((project) => category === "all" || project.category === category);
-  const published = projects.filter((project) => project.status === "published").length;
-
-  const viewToggle = (
-    <div className={`flex gap-1 rounded-full p-1 ${card}`} role="group" aria-label="Tampilan">
-      {[
-        ["grid", LayoutGrid, "Tampilan grid"],
-        ["list", List, "Tampilan daftar"],
-      ].map(([key, Icon, label]) => (
-        <button
-          key={key}
-          type="button"
-          aria-label={label}
-          aria-pressed={view === key}
-          onClick={() => setView(key)}
-          className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
-            view === key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-sidebar-accent"
-          }`}
-        >
-          <Icon size={16} />
-        </button>
-      ))}
-    </div>
-  );
-
-  const actions = (project, wide = false) => (
-    <div className="flex gap-2">
-      <Link
-        to={`/admin/projects/${project.id}/edit`}
-        className={`inline-flex h-[38px] items-center justify-center gap-2 rounded-full border border-border/35 px-4 text-[13px] font-semibold transition hover:border-sidebar-primary/60 hover:text-sidebar-primary ${
-          wide ? "flex-1" : ""
-        }`}
-      >
-        <Pencil size={14} />
-        Edit
-      </Link>
-      <button
-        type="button"
-        aria-label={`Hapus ${project.title}`}
-        onClick={() => handleDelete(project.id)}
-        className={`${iconBtnDanger} h-[38px] w-[38px]`}
-      >
-        <Trash2 size={15} />
-      </button>
-    </div>
-  );
+  const rows = projects.slice(0, visible);
 
   return (
-    <AdminLayout active="projects" breadcrumb="Projects">
+    <AdminLayout active="projects">
       <Toast message={toast?.message} type={toast?.type} onClose={closeToast} />
 
       <ConfirmDialog
         open={confirmDelete.open}
-        title="Hapus Project?"
+        title="Hapus project?"
         message="Yakin ingin menghapus project ini? Tindakan ini tidak dapat dibatalkan."
         onConfirm={confirmDeleteProject}
         onCancel={() => setConfirmDelete({ open: false, id: null })}
       />
 
-      <PageHeader
-        title="Projects"
-        subtitle={
-          loading ? "Memuat project…" : `${projects.length} project · ${published} tampil di bagian Selected Work`
-        }
-        actions={
-          <>
-            {viewToggle}
-            <Link to="/admin/projects/create" className={btnPrimary}>
-              <Plus size={16} />
-              Tambah project
-            </Link>
-          </>
-        }
-      />
-
-      {!loading && projects.length > 0 && (
-        <FilterTabs items={tabs} value={category} onChange={setCategory} label="Filter kategori" />
-      )}
-
-      {error && <ErrorNote>{error}</ErrorNote>}
-
-      {loading ? (
-        <Spinner label="Memuat project…" />
-      ) : view === "grid" ? (
-        <section aria-label="Daftar project" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((project) => (
-            <article key={project.id} className={`flex flex-col overflow-hidden rounded-[22px] ${card}`}>
-              <div className="relative aspect-video border-b border-border/15 bg-card">
-                <Cover project={project} />
-                <span className="absolute left-3.5 top-3.5">
-                  <CategoryChip tone="surface">{project.category || "–"}</CategoryChip>
-                </span>
-                <span className="absolute right-3.5 top-3.5">
-                  <StatusBadge status={project.status} />
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 px-5 pb-5 pt-[18px]">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <h2 className="truncate text-[19px] font-bold tracking-[-0.01em]">{project.title}</h2>
-                  <span className="truncate font-mono text-xs text-muted-foreground">/{project.slug}</span>
-                </div>
-                <div className="mt-auto">{actions(project, true)}</div>
-              </div>
-            </article>
-          ))}
-
-          <Link
-            to="/admin/projects/create"
-            className="flex min-h-[300px] flex-col items-center justify-center gap-2.5 rounded-[22px] border-[1.5px] border-dashed border-border/40 bg-background/50 text-border transition hover:border-sidebar-primary/60 dark:text-muted-foreground"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card">
-              <Plus size={20} />
+      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-8 lg:gap-10">
+        <header className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex flex-col gap-2">
+            <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[40px]">Project</h1>
+            <span className="text-[15px] text-[#80868b]">
+              {loading ? "Memuat…" : `${projects.length} project · tampil di halaman Projects`}
             </span>
-            <span className="text-[15px] font-bold text-foreground">Tambah project baru</span>
-            <span className="text-[13px]">Cover, deskripsi, tech stack, link</span>
+          </div>
+          <Link to="/admin/projects/create" className={`${btnPrimary} h-[46px] px-[22px] text-[15px]`}>
+            <Plus size={16} aria-hidden="true" />
+            Tambah project
           </Link>
-        </section>
-      ) : (
-        <section aria-label="Daftar project" className={`overflow-hidden ${card}`}>
-          {visible.length === 0 && (
-            <p className="px-5 py-10 text-center text-sm text-muted-foreground">Belum ada project.</p>
+        </header>
+
+        {error && <ErrorNote>{error}</ErrorNote>}
+
+        <section aria-label="Daftar project" className="flex flex-col">
+          {loading ? (
+            <ListSkeleton rows={4} thumb />
+          ) : rows.length === 0 ? (
+            <p className="py-10 text-center text-[15px] text-muted-foreground">Belum ada project.</p>
+          ) : (
+            rows.map((project) => {
+              const tech = (project.tech_stack || []).join(", ");
+              return (
+                <AdminListRow
+                  key={project.id}
+                  strong
+                  name={project.title}
+                  title={project.title}
+                  thumb={<Thumb project={project} />}
+                  meta={
+                    <>
+                      {[project.category || "Tanpa kategori", tech].filter(Boolean).join(" · ")}
+                      {project.status !== "published" && (
+                        <>
+                          {" · "}
+                          <span aria-hidden="true" className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-sidebar-primary align-middle" />
+                          Draft
+                        </>
+                      )}
+                    </>
+                  }
+                  editTo={`/admin/projects/${project.id}/edit`}
+                  onDelete={() => handleDelete(project.id)}
+                />
+              );
+            })
           )}
-          {visible.map((project) => (
-            <div
-              key={project.id}
-              className="flex flex-wrap items-center gap-4 border-b border-sidebar-border/70 px-5 py-4 last:border-b-0 sm:flex-nowrap"
-            >
-              <div className="h-14 w-24 shrink-0 overflow-hidden rounded-xl bg-card">
-                <Cover project={project} />
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="truncate font-semibold">{project.title}</span>
-                <span className="truncate font-mono text-xs text-muted-foreground">/{project.slug}</span>
-              </div>
-              <CategoryChip tone="surface">{project.category || "–"}</CategoryChip>
-              <StatusBadge status={project.status} />
-              {actions(project)}
-            </div>
-          ))}
         </section>
-      )}
+
+        {!loading && projects.length > visible && <ShowMoreButton onClick={() => setVisible((n) => n + PAGE_SIZE)} />}
+      </div>
     </AdminLayout>
   );
 }
