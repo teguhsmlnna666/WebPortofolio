@@ -30,7 +30,6 @@ function AdminProjectForm() {
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
-  const [uploadingCover, setUploadingCover] = useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -184,88 +183,13 @@ function AdminProjectForm() {
     setCoverPreview(previewUrl);
 
     /*
-     * Karena gambar baru belum diupload,
-     * path cover_image dikosongkan terlebih dahulu.
+     * Gambar baru dikirim saat project disimpan,
+     * jadi path cover lama dikosongkan.
      */
     setForm((prev) => ({
       ...prev,
       cover_image: "",
     }));
-  };
-
-  /*
-  |--------------------------------------------------------------------------
-  | Upload Cover
-  |--------------------------------------------------------------------------
-  */
-
-  const handleUploadCover = async () => {
-    if (!coverFile) {
-      setError("Silakan pilih gambar terlebih dahulu.");
-      return;
-    }
-
-    try {
-      setUploadingCover(true);
-      setError("");
-      setSuccess("");
-
-      const uploadData = new FormData();
-
-      uploadData.append("image", coverFile);
-
-      const response = await fetch(`${API_URL}/upload/cover`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: "application/json",
-        },
-        body: uploadData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Gagal mengupload cover.");
-      }
-
-      /*
-       * Menyesuaikan kemungkinan response:
-       *
-       * {
-       *   success: true,
-       *   data: {
-       *      path: "projects/covers/..."
-       *   }
-       * }
-       *
-       * atau:
-       *
-       * {
-       *   success: true,
-       *   data: "projects/covers/..."
-       * }
-       */
-
-      const uploadedPath = result?.data?.path || result?.data?.cover_image || result?.data?.url || result?.data;
-
-      if (!uploadedPath) {
-        throw new Error("Path gambar tidak ditemukan dari response upload.");
-      }
-
-      setForm((prev) => ({
-        ...prev,
-        cover_image: uploadedPath,
-      }));
-
-      setCoverFile(null);
-      setSuccess("Cover berhasil diupload.");
-    } catch (err) {
-      console.error("Upload cover error:", err);
-      setError(err.message || "Gagal mengupload cover.");
-    } finally {
-      setUploadingCover(false);
-    }
   };
 
   /*
@@ -298,15 +222,6 @@ function AdminProjectForm() {
 
     if (!form.title.trim()) {
       setError("Judul project wajib diisi.");
-      return;
-    }
-
-    /*
-     * Jika ada gambar baru yang sudah dipilih tetapi belum
-     * diupload melalui tombol Upload Cover, upload dahulu.
-     */
-    if (coverFile && !form.cover_image) {
-      setError("Silakan klik tombol Upload Cover terlebih dahulu.");
       return;
     }
 
@@ -343,11 +258,11 @@ function AdminProjectForm() {
       }
 
       /*
-       * Jika cover sudah melalui endpoint upload/cover,
-       * kirim path hasil upload.
+       * Endpoint project meminta file gambar, bukan path.
+       * Tanpa gambar baru, cover lama di server tidak berubah.
        */
-      if (form.cover_image) {
-        formData.append("cover_image", form.cover_image);
+      if (coverFile) {
+        formData.append("cover_image", coverFile);
       }
 
       let url = `${API_URL}/projects`;
@@ -450,13 +365,10 @@ function AdminProjectForm() {
 
       <SettingsCover
         preview={coverPreview}
-        pendingFile={coverFile}
-        uploading={uploadingCover}
         onPick={(event) => {
           setDirty(true);
           handleCoverChange(event);
         }}
-        onUpload={handleUploadCover}
         onRemove={() => {
           setDirty(true);
           handleRemoveCover();
@@ -475,7 +387,6 @@ function AdminProjectForm() {
           type="submit"
           form="project-form"
           saving={saving}
-          disabled={uploadingCover}
           label={isEdit ? "Simpan" : "Tambah project"}
         />
       }
