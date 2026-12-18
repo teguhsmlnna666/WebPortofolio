@@ -1,11 +1,13 @@
-import { lazy, Suspense, useLayoutEffect } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, matchPath, useLocation } from "react-router-dom";
 
 import Navbar from "./components/layout/Navbar";
+import PageErrorBoundary from "./components/layout/PageErrorBoundary";
 import ScrollToTop from "./components/layout/ScrollToTop";
 import SmoothScroll from "./components/layout/SmoothScroll";
 import ThemeToggle from "./components/layout/ThemeToggle";
 
+import { lazyPage } from "./lib/lazy-page";
 import { setPageTitle } from "./lib/page-title";
 
 import Home from "./pages/Home";
@@ -15,19 +17,19 @@ import ProtectedRoute from "./pages/admin/ProtectedRoute";
  * Halaman selain Home dimuat terpisah (code splitting) supaya
  * pemuatan awal hanya mengunduh kode yang benar-benar dipakai.
  */
-const Projects = lazy(() => import("./pages/Projects"));
-const ProjectDetail = lazy(() => import("./pages/ProjectDetail"));
-const Reports = lazy(() => import("./pages/Reports"));
-const ReportDetail = lazy(() => import("./pages/ReportDetail"));
-const Gallery = lazy(() => import("./pages/Gallery"));
+const Projects = lazyPage(() => import("./pages/Projects"));
+const ProjectDetail = lazyPage(() => import("./pages/ProjectDetail"));
+const Reports = lazyPage(() => import("./pages/Reports"));
+const ReportDetail = lazyPage(() => import("./pages/ReportDetail"));
+const Gallery = lazyPage(() => import("./pages/Gallery"));
 
-const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
-const AdminReports = lazy(() => import("./pages/admin/AdminReports"));
-const AdminReportCreate = lazy(() => import("./pages/admin/AdminReportCreate"));
-const AdminReportEdit = lazy(() => import("./pages/admin/AdminReportEdit"));
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const AdminProjects = lazy(() => import("./pages/admin/AdminProjects"));
-const AdminProjectForm = lazy(() => import("./pages/admin/AdminProjectForm"));
+const AdminLogin = lazyPage(() => import("./pages/admin/AdminLogin"));
+const AdminReports = lazyPage(() => import("./pages/admin/AdminReports"));
+const AdminReportCreate = lazyPage(() => import("./pages/admin/AdminReportCreate"));
+const AdminReportEdit = lazyPage(() => import("./pages/admin/AdminReportEdit"));
+const AdminDashboard = lazyPage(() => import("./pages/admin/AdminDashboard"));
+const AdminProjects = lazyPage(() => import("./pages/admin/AdminProjects"));
+const AdminProjectForm = lazyPage(() => import("./pages/admin/AdminProjectForm"));
 
 function PageFallback() {
   return (
@@ -105,6 +107,7 @@ function AppLayout() {
           yang memang tidak menggunakan Navbar */}
       {hideNavbar && !isAdminPage && <ThemeToggle />}
 
+      <PageErrorBoundary pathname={location.pathname}>
       <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* ==============================
@@ -140,6 +143,7 @@ function AppLayout() {
         </Route>
       </Routes>
       </Suspense>
+      </PageErrorBoundary>
     </>
   );
 }

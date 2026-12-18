@@ -22,6 +22,17 @@ DirectoryIndex index.html
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
+    # File build lama yang sudah dihapus deploy: 404, jangan dibalas index.html
+    RewriteRule ^assets/ - [R=404,L]
+
     # Selain itu: biarkan React Router yang menangani (SPA fallback)
     RewriteRule ^ index.html [L]
+</IfModule>
+
+# index.html selalu dicek ulang ke server, supaya browser langsung memakai versi
+# terbaru setelah deploy. File di assets/ tetap di-cache (namanya berubah tiap versi).
+<IfModule mod_headers.c>
+    <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>
