@@ -259,10 +259,13 @@ function AdminProjectForm() {
 
       /*
        * Endpoint project meminta file gambar, bukan path.
-       * Tanpa gambar baru, cover lama di server tidak berubah.
+       * Nilai kosong berarti cover dihapus; jika tidak dikirim,
+       * cover lama di server tidak berubah.
        */
       if (coverFile) {
         formData.append("cover_image", coverFile);
+      } else if (isEdit && !form.cover_image) {
+        formData.append("cover_image", "");
       }
 
       let url = `${API_URL}/projects`;
